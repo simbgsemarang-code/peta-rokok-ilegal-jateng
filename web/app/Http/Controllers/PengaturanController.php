@@ -141,6 +141,86 @@ class PengaturanController extends Controller
         return redirect()->route('pengaturan', ['tab' => 'pengguna'])->with('info', 'Pengguna ditambahkan.');
     }
 
+    /**
+     * Buat akun untuk semua surveyor yang belum punya akun (dan, bila diminta, setel ulang sandi akun yang ada),
+     * lalu unduh daftar kredensial. Sandi disimpan hanya sebagai hash, jadi sandi awal hanya ada di berkas
+     * unduhan ini dan tidak dapat ditampilkan lagi.
+     */
+    public function kredensialSurveyor(Request $request)
+    {
+        $d = $request->validate([
+            'format' => ['required', 'in:csv,txt'],
+            'setel_ulang' => ['nullable', 'boolean'],
+        ]);
+        $setelUlang = (bool) ($d['setel_ulang'] ?? false);
+        $huruf = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // tanpa karakter yang mirip (l, I, 1, O, 0)
+
+        $surveyor = DB::select('SELECT kode, nama FROM survei.surveyor ORDER BY kode');
+        $klaster = [];
+        foreach (DB::select('SELECT surveyor_kode, id_klaster FROM survei.klaster WHERE surveyor_kode IS NOT NULL ORDER BY id_klaster') as $k) {
+            $klaster[$k->surveyor_kode][] = $k->id_klaster;
+        }
+
+        $baris = [];
+        Audit::jalankan(function () use ($surveyor, $klaster, $setelUlang, $huruf, &$baris) {
+            foreach ($surveyor as $s) {
+                $akun = DB::selectOne("SELECT id, email FROM app.pengguna WHERE peran = 'surveyor' AND surveyor_kode = ? ORDER BY id LIMIT 1", [$s->kode]);
+                if ($akun && ! $setelUlang) {
+                    continue;   // sandinya tidak dapat dibaca ulang; ikutkan hanya bila disetel ulang
+                }
+                $sandi = '';
+                for ($i = 0; $i < 12; $i++) {
+                    $sandi .= $huruf[random_int(0, strlen($huruf) - 1)];
+                }
+                if ($akun) {
+                    DB::update('UPDATE app.pengguna SET kata_sandi_hash = ?, aktif = true WHERE id = ?', [Hash::make($sandi), $akun->id]);
+                    $email = $akun->email;
+                } else {
+                    $email = strtolower($s->kode).'@surveyor.sipadi-jateng.my.id';
+                    DB::table('app.pengguna')->insert([
+                        'nama' => $s->nama ?: 'Surveyor '.$s->kode, 'email' => $email, 'kata_sandi_hash' => Hash::make($sandi),
+                        'peran' => 'surveyor', 'surveyor_kode' => $s->kode,
+                    ]);
+                }
+                $baris[] = [
+                    'kode' => $s->kode, 'nama' => $s->nama ?: '', 'email' => $email, 'sandi' => $sandi,
+                    'klaster' => implode(' ', $klaster[$s->kode] ?? []),
+                ];
+            }
+        });
+
+        if (! $baris) {
+            return back()->with('info', 'Semua surveyor sudah punya akun. Centang "Setel ulang sandi" bila ingin membuat sandi awal baru dan mengunduhnya.');
+        }
+
+        $url = url('/masuk');
+        $nama = 'akun-surveyor-'.date('Ymd-His');
+        if ($d['format'] === 'txt') {
+            $isi = '';
+            foreach ($baris as $b) {
+                $isi .= "SIPATRI - Akun Surveyor {$b['kode']}".($b['nama'] !== '' ? " ({$b['nama']})" : '')."\n"
+                    ."Alamat : {$url}\nEmail  : {$b['email']}\nSandi  : {$b['sandi']}\n"
+                    .($b['klaster'] !== '' ? "Klaster: {$b['klaster']}\n" : '')
+                    ."Rahasia, jangan dibagikan ke orang lain.\n\n----------------------------------------\n\n";
+            }
+
+            return response($isi, 200, ['Content-Type' => 'text/plain; charset=UTF-8', 'Content-Disposition' => "attachment; filename=\"{$nama}.txt\"", 'Cache-Control' => 'no-store, private']);
+        }
+
+        $f = fopen('php://temp', 'r+');
+        fwrite($f, "\xEF\xBB\xBF");   // BOM agar Excel membaca UTF-8
+        fputcsv($f, ['Kode', 'Nama', 'Email (untuk masuk)', 'Sandi awal', 'Klaster', 'Alamat masuk']);
+        foreach ($baris as $b) {
+            $nm = preg_match('/^[=+\-@\t\r]/', $b['nama']) ? "'".$b['nama'] : $b['nama'];   // cegah rumus di Excel
+            fputcsv($f, [$b['kode'], $nm, $b['email'], $b['sandi'], $b['klaster'], $url]);
+        }
+        rewind($f);
+        $isi = stream_get_contents($f);
+        fclose($f);
+
+        return response($isi, 200, ['Content-Type' => 'text/csv; charset=UTF-8', 'Content-Disposition' => "attachment; filename=\"{$nama}.csv\"", 'Cache-Control' => 'no-store, private']);
+    }
+
     public function ubahPengguna(Request $request, int $id)
     {
         $d = $request->validate([

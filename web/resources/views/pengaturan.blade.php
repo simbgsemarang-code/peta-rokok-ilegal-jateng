@@ -75,6 +75,19 @@
     </tbody></table>
   </div>
   <div class="card">
+    <h2>Akun surveyor sekaligus</h2>
+    <p class="muted">Membuat akun untuk setiap surveyor yang belum punya akun (email <code>kode@surveyor.sipadi-jateng.my.id</code>, mis. s13@…) dengan sandi acak, lalu mengunduh daftarnya. Sandi hanya disimpan sebagai hash, jadi sandi awal hanya ada di berkas unduhan ini dan tidak dapat dilihat lagi.</p>
+    <form method="post" action="{{ route('pengaturan.surveyor.kredensial') }}">
+      @csrf
+      <label style="display:block;margin-bottom:10px"><input type="checkbox" name="setel_ulang" value="1"> Setel ulang sandi surveyor yang sudah punya akun (sandi lama tidak berlaku lagi)</label>
+      <div class="aksi">
+        <button class="btn" type="submit" name="format" value="txt">Unduh teks (siap salin ke WhatsApp)</button>
+        <button class="btn abu" type="submit" name="format" value="csv">Unduh CSV (Excel)</button>
+      </div>
+    </form>
+    <p class="muted" style="margin-top:8px">Kirim kredensial ke tiap surveyor lewat pesan pribadi. Di grup WhatsApp semua anggota akan melihat sandi satu sama lain.</p>
+  </div>
+  <div class="card">
     <h2>Tambah pengguna</h2>
     <form method="post" action="{{ route('pengaturan.pengguna') }}">
       @csrf

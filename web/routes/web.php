@@ -92,6 +92,7 @@ Route::middleware(['auth', 'aktif'])->group(function () {
         Route::post('/pengaturan/bobot', [PengaturanController::class, 'simpanBobot'])->name('pengaturan.bobot');
         Route::post('/pengaturan/pendukung', [PengaturanController::class, 'simpanPendukung'])->name('pengaturan.pendukung');
         Route::post('/pengaturan/pengguna', [PengaturanController::class, 'simpanPengguna'])->name('pengaturan.pengguna');
+        Route::post('/pengaturan/surveyor/kredensial', [PengaturanController::class, 'kredensialSurveyor'])->name('pengaturan.surveyor.kredensial');
         Route::post('/pengaturan/pengguna/{id}', [PengaturanController::class, 'ubahPengguna'])->whereNumber('id')->name('pengaturan.pengguna.ubah');
     });
 });
