@@ -9,6 +9,7 @@ use App\Http\Controllers\PetaController;
 use App\Http\Controllers\PublikController;
 use App\Http\Controllers\RekapController;
 use App\Http\Controllers\RekomendasiController;
+use App\Http\Controllers\UnggahSurveiController;
 use Illuminate\Support\Facades\Route;
 
 // ---- Situs publik (tanpa login): hanya informasi dan angka teragregat per kab/kota ----
@@ -34,16 +35,32 @@ Route::middleware('guest')->group(function () {
 Route::middleware(['auth', 'aktif'])->group(function () {
     Route::post('/keluar', [AuthController::class, 'keluar'])->name('keluar');
 
-    Route::get('/peta', [PetaController::class, 'index'])->name('peta');
-    Route::get('/api/kabkota', [PetaController::class, 'kabkota'])->name('api.kabkota');
-    Route::get('/api/titik', [PetaController::class, 'titik'])->name('api.titik');
-    Route::get('/api/wilayah', [PetaController::class, 'wilayah'])->name('api.wilayah');
-    Route::get('/rekap', [RekapController::class, 'index'])->name('rekap');
-    Route::get('/kerugian', [KerugianController::class, 'index'])->name('kerugian');
-    Route::get('/rekomendasi', [RekomendasiController::class, 'index'])->name('rekomendasi');
-    Route::get('/rekomendasi/unduh', [RekomendasiController::class, 'unduh'])->name('rekomendasi.unduh');
+    // Data penindakan: tidak untuk peran surveyor (surveyor hanya membuka menu Unggah hasil survei)
+    Route::middleware('peran:admin,operator,penampil')->group(function () {
+        Route::get('/peta', [PetaController::class, 'index'])->name('peta');
+        Route::get('/api/kabkota', [PetaController::class, 'kabkota'])->name('api.kabkota');
+        Route::get('/api/titik', [PetaController::class, 'titik'])->name('api.titik');
+        Route::get('/api/wilayah', [PetaController::class, 'wilayah'])->name('api.wilayah');
+        Route::get('/rekap', [RekapController::class, 'index'])->name('rekap');
+        Route::get('/kerugian', [KerugianController::class, 'index'])->name('kerugian');
+        Route::get('/rekomendasi', [RekomendasiController::class, 'index'])->name('rekomendasi');
+        Route::get('/rekomendasi/unduh', [RekomendasiController::class, 'unduh'])->name('rekomendasi.unduh');
+    });
+
+    // Unggah hasil survei: surveyor mengirim berkas instrumen dan foto bukti; admin memeriksa
+    Route::middleware('peran:surveyor,admin')->group(function () {
+        Route::get('/unggah', [UnggahSurveiController::class, 'index'])->name('unggah');
+        Route::get('/unggah/{id}/berkas', [UnggahSurveiController::class, 'berkas'])->whereNumber('id')->name('unggah.berkas');
+        Route::get('/unggah/foto/{id}', [UnggahSurveiController::class, 'foto'])->whereNumber('id')->name('unggah.foto');
+    });
+    Route::middleware('peran:surveyor')->group(function () {
+        Route::post('/unggah', [UnggahSurveiController::class, 'simpan'])->name('unggah.simpan');
+        Route::post('/unggah/{id}/hapus', [UnggahSurveiController::class, 'hapus'])->whereNumber('id')->name('unggah.hapus');
+    });
 
     Route::middleware('peran:admin')->group(function () {
+        Route::post('/unggah/{id}/periksa', [UnggahSurveiController::class, 'periksa'])->whereNumber('id')->name('unggah.periksa');
+
         Route::get('/impor', [ImporController::class, 'index'])->name('impor');
         Route::post('/impor', [ImporController::class, 'unggah'])->name('impor.unggah');
         Route::get('/impor/{id}', [ImporController::class, 'tampil'])->whereNumber('id')->name('impor.tampil');

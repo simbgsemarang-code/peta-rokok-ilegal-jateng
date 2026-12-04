@@ -47,8 +47,9 @@ class PengaturanController extends Controller
                 $data += ['tahun' => $tahun, 'nilai' => $nilai, 'kabkota' => DB::select('SELECT kode, nama FROM ref.kabkota ORDER BY kode')];
                 break;
             case 'pengguna':
-                $data['pengguna'] = DB::select('SELECT p.id, p.nama, p.email, p.peran, p.kode_kab, p.aktif, k.nama AS kab FROM app.pengguna p LEFT JOIN ref.kabkota k ON k.kode = p.kode_kab ORDER BY p.id');
+                $data['pengguna'] = DB::select('SELECT p.id, p.nama, p.email, p.peran, p.kode_kab, p.surveyor_kode, p.aktif, k.nama AS kab FROM app.pengguna p LEFT JOIN ref.kabkota k ON k.kode = p.kode_kab ORDER BY p.id');
                 $data['kabkota'] = DB::select('SELECT kode, nama FROM ref.kabkota ORDER BY kode');
+                $data['surveyor'] = DB::select('SELECT kode, nama FROM survei.surveyor ORDER BY kode');
                 break;
             case 'audit':
                 $data['log'] = DB::select('
@@ -116,19 +117,25 @@ class PengaturanController extends Controller
         $d = $request->validate([
             'nama' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:160', Rule::unique('pgsql.app.pengguna', 'email')],
-            'peran' => ['required', 'in:admin,operator,penampil'],
+            'peran' => ['required', 'in:admin,operator,penampil,surveyor'],
             'kode_kab' => ['nullable', 'exists:pgsql.ref.kabkota,kode'],
+            'surveyor_kode' => ['nullable', 'exists:pgsql.survei.surveyor,kode'],
             'sandi' => ['required', 'string', 'min:10', 'max:100'],
         ], [
             'email.unique' => 'Email itu sudah terdaftar.',
             'sandi.min' => 'Kata sandi minimal 10 karakter.',
+            'surveyor_kode.exists' => 'Kode surveyor tidak ada di daftar surveyor.',
         ]);
         if ($d['peran'] === 'operator' && empty($d['kode_kab'])) {
             return back()->withInput()->withErrors(['kode_kab' => 'Operator wajib dikaitkan dengan satu kab/kota.']);
         }
+        if ($d['peran'] === 'surveyor' && empty($d['surveyor_kode'])) {
+            return back()->withInput()->withErrors(['surveyor_kode' => 'Surveyor wajib dikaitkan dengan satu kode surveyor.']);
+        }
         Audit::jalankan(fn () => DB::table('app.pengguna')->insert([
             'nama' => $d['nama'], 'email' => $d['email'], 'kata_sandi_hash' => Hash::make($d['sandi']),
             'peran' => $d['peran'], 'kode_kab' => $d['peran'] === 'operator' ? $d['kode_kab'] : null,
+            'surveyor_kode' => $d['peran'] === 'surveyor' ? $d['surveyor_kode'] : null,
         ]));
 
         return redirect()->route('pengaturan', ['tab' => 'pengguna'])->with('info', 'Pengguna ditambahkan.');

@@ -6,7 +6,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 
 /**
  * Pengguna aplikasi, disimpan di tabel app.pengguna (bukan tabel "users" bawaan Laravel).
- * Peran: admin, operator (terbatas pada satu kab/kota), penampil.
+ * Peran: admin, operator (terbatas pada satu kab/kota), penampil, surveyor (hanya menu Unggah hasil survei).
  */
 class Pengguna extends Authenticatable
 {
@@ -44,6 +44,7 @@ class Pengguna extends Authenticatable
         return match ($this->peran) {
             'admin' => 'Admin',
             'operator' => 'Operator kab/kota',
+            'surveyor' => 'Surveyor',
             default => 'Penampil',
         };
     }

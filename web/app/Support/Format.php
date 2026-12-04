@@ -35,6 +35,20 @@ class Format
         return 'Rp '.number_format($n, 0, ',', '.');
     }
 
+    /** Tanggal tanpa jam (kolom date), tanpa konversi zona waktu. */
+    public static function hari(null|string $v): string
+    {
+        return $v ? \Illuminate\Support\Carbon::parse($v)->translatedFormat('j M Y') : '–';
+    }
+
+    /** Ukuran berkas dalam KB/MB. */
+    public static function ukuran(null|int|string $byte): string
+    {
+        $b = (float) $byte;
+
+        return $b >= 1048576 ? number_format($b / 1048576, 1, ',', '.').' MB' : number_format(max($b, 1) / 1024, 0, ',', '.').' KB';
+    }
+
     public static function tanggal(null|string $v): string
     {
         return $v ? \Illuminate\Support\Carbon::parse($v)->timezone('Asia/Jakarta')->translatedFormat('j M Y H:i') : '–';

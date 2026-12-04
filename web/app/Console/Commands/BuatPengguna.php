@@ -11,8 +11,9 @@ class BuatPengguna extends Command
     protected $signature = 'pengguna:buat
         {email : Email untuk login}
         {nama : Nama lengkap}
-        {--peran=admin : admin, operator, atau penampil}
+        {--peran=admin : admin, operator, penampil, atau surveyor}
         {--kab= : Kode kab/kota (mis. 33.20), wajib untuk operator}
+        {--surveyor= : Kode surveyor (mis. S01), wajib untuk surveyor}
         {--sandi= : Kata sandi (jika kosong, akan ditanyakan)}';
 
     protected $description = 'Membuat akun pengguna aplikasi (akun admin pertama dibuat dengan perintah ini)';
@@ -20,8 +21,19 @@ class BuatPengguna extends Command
     public function handle(): int
     {
         $peran = $this->option('peran');
-        if (! in_array($peran, ['admin', 'operator', 'penampil'], true)) {
-            $this->error('Peran harus admin, operator, atau penampil.');
+        if (! in_array($peran, ['admin', 'operator', 'penampil', 'surveyor'], true)) {
+            $this->error('Peran harus admin, operator, penampil, atau surveyor.');
+
+            return self::FAILURE;
+        }
+        $surveyor = $this->option('surveyor') ?: null;
+        if ($peran === 'surveyor' && ! $surveyor) {
+            $this->error('Surveyor wajib punya --surveyor (kode surveyor, mis. S01).');
+
+            return self::FAILURE;
+        }
+        if ($surveyor && ! DB::table('survei.surveyor')->where('kode', $surveyor)->exists()) {
+            $this->error("Kode surveyor {$surveyor} tidak ada di survei.surveyor.");
 
             return self::FAILURE;
         }
@@ -55,6 +67,7 @@ class BuatPengguna extends Command
             'kata_sandi_hash' => Hash::make($sandi),
             'peran' => $peran,
             'kode_kab' => $kab,
+            'surveyor_kode' => $peran === 'surveyor' ? $surveyor : null,
         ]);
         $this->info("Akun {$peran} untuk {$this->argument('email')} dibuat.");
 

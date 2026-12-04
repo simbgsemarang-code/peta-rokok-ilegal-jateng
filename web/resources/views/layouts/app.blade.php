@@ -15,15 +15,21 @@
   <aside class="side">
     <div class="brand"><b style="font-size:19px;letter-spacing:.04em">{{ config('publik.nama') }}</b><span>Peta Peredaran Rokok Ilegal<br>Jawa Tengah · Satpol PP</span></div>
     <nav class="nav">
+      @if($p->peran === 'surveyor')
+        <div class="grup">Surveyor</div>
+        <a href="{{ route('unggah') }}" class="{{ request()->routeIs('unggah*') ? 'aktif' : '' }}">Unggah hasil survei</a>
+      @else
       <a href="{{ route('peta') }}" class="{{ request()->routeIs('peta') ? 'aktif' : '' }}">Peta penindakan</a>
       <a href="{{ route('rekap') }}" class="{{ request()->routeIs('rekap') ? 'aktif' : '' }}">Rekap penindakan</a>
       <div class="grup">Analisis</div>
       <a href="{{ route('kerugian') }}" class="{{ request()->routeIs('kerugian*') ? 'aktif' : '' }}">Estimasi kerugian</a>
       <a href="{{ route('rekomendasi') }}" class="{{ request()->routeIs('rekomendasi*') ? 'aktif' : '' }}">Rekomendasi penindakan</a>
+      @endif
       <div class="grup">Situs</div>
       <a href="{{ route('beranda') }}">Beranda publik</a>
       @if($p->peran === 'admin')
         <div class="grup">Admin</div>
+        <a href="{{ route('unggah') }}" class="{{ request()->routeIs('unggah*') ? 'aktif' : '' }}">Hasil survei (unggahan)</a>
         <a href="{{ route('impor') }}" class="{{ request()->routeIs('impor*') ? 'aktif' : '' }}">Impor data operasi</a>
         <a href="{{ route('master') }}" class="{{ request()->routeIs('master*') ? 'aktif' : '' }}">Data master</a>
         <a href="{{ route('pengaturan') }}" class="{{ request()->routeIs('pengaturan*') ? 'aktif' : '' }}">Pengaturan</a>
@@ -32,6 +38,7 @@
     <div class="user">
       <b>{{ $p->nama }}</b>
       {{ $p->labelPeran() }}@if($p->kode_kab) · {{ $p->kode_kab }}@endif
+      @if($p->surveyor_kode) · {{ $p->surveyor_kode }}@endif
       <form method="post" action="{{ route('keluar') }}">@csrf<button class="btn kecil abu" type="submit">Keluar</button></form>
     </div>
   </aside>

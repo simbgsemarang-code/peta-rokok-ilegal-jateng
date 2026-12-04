@@ -45,6 +45,15 @@ if [[ -f "$APP_DIR/db/07_hapus_wilayah_eks.sql" ]]; then
   fi
 fi
 
+info "1e/5 Basis data: peran surveyor dan unggahan hasil survei (idempotent)"
+if [[ -f "$APP_DIR/db/08_unggahan_survei.sql" ]]; then
+  if sudo -u postgres psql -d peta_rokok_ilegal -v ON_ERROR_STOP=1 -q -f "$APP_DIR/db/08_unggahan_survei.sql" >/dev/null 2>&1; then
+    echo "  peran surveyor dan tabel unggahan terpasang"
+  else
+    echo "  PERINGATAN: db/08_unggahan_survei.sql gagal dijalankan; menu Unggah hasil survei belum dapat dipakai." >&2
+  fi
+fi
+
 info "2/5 Izin berkas"
 chown -R www-data:www-data storage bootstrap/cache
 chown root:www-data .env

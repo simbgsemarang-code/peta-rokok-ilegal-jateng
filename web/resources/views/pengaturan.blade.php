@@ -62,7 +62,7 @@
       @foreach($pengguna as $u)
       <tr>
         <td>{{ $u->nama }}</td><td>{{ $u->email }}</td>
-        <td>{{ $u->peran }}@if($u->kab) · {{ $u->kab }}@endif</td>
+        <td>{{ $u->peran }}@if($u->kab) · {{ $u->kab }}@endif @if($u->surveyor_kode) · {{ $u->surveyor_kode }}@endif</td>
         <td><span class="badge {{ $u->aktif ? 'ok' : 'bad' }}">{{ $u->aktif ? 'aktif' : 'nonaktif' }}</span></td>
         <td class="aksi">
           @if($u->id != auth()->id())
@@ -81,8 +81,9 @@
       <div class="baris">
         <div><label for="u_nama">Nama</label><input id="u_nama" type="text" name="nama" value="{{ old('nama') }}" required></div>
         <div><label for="u_email">Email</label><input id="u_email" type="email" name="email" value="{{ old('email') }}" required></div>
-        <div><label for="u_peran">Peran</label><select id="u_peran" name="peran"><option value="penampil">Penampil (hanya melihat)</option><option value="operator">Operator kab/kota</option><option value="admin">Admin</option></select></div>
+        <div><label for="u_peran">Peran</label><select id="u_peran" name="peran"><option value="penampil">Penampil (hanya melihat)</option><option value="operator">Operator kab/kota</option><option value="surveyor">Surveyor (hanya unggah hasil survei)</option><option value="admin">Admin</option></select></div>
         <div><label for="u_kab">Kab/kota (khusus operator)</label><select id="u_kab" name="kode_kab"><option value="">—</option>@foreach($kabkota as $k)<option value="{{ $k->kode }}">{{ $k->nama }}</option>@endforeach</select></div>
+        <div><label for="u_surveyor">Kode surveyor (khusus surveyor)</label><select id="u_surveyor" name="surveyor_kode"><option value="">—</option>@foreach($surveyor as $s)<option value="{{ $s->kode }}">{{ $s->kode }}{{ $s->nama ? ' · '.$s->nama : '' }}</option>@endforeach</select></div>
         <div><label for="u_sandi">Kata sandi awal</label><input id="u_sandi" type="password" name="sandi" autocomplete="new-password" minlength="10" required><div class="help">Minimal 10 karakter.</div></div>
       </div>
       <button class="btn" type="submit">Tambah pengguna</button>
