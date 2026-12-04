@@ -149,12 +149,28 @@
       <form method="post" action="{{ route('master.simpan', 'surveyor') }}">
         @csrf
         @if($edit)<input type="hidden" name="kode_asal" value="{{ $edit->kode }}">@endif
-        <div style="margin-bottom:10px"><label for="kode">Kode (3 karakter)</label><input id="kode" type="text" name="kode" maxlength="3" placeholder="S01" value="{{ old('kode', $edit->kode ?? '') }}" {{ $edit ? 'readonly' : '' }} required><div class="help">Kode tidak dapat diubah setelah dibuat.</div></div>
-        <div style="margin-bottom:10px"><label for="nama">Nama</label><input id="nama" type="text" name="nama" maxlength="120" value="{{ old('nama', $edit->nama ?? '') }}"></div>
+        <div style="margin-bottom:10px"><label for="nama">Nama surveyor</label><input id="nama" type="text" name="nama" maxlength="120" value="{{ old('nama', $edit->nama ?? '') }}" required></div>
+        <div style="margin-bottom:10px"><label for="kode">Kode (3 karakter)</label><input id="kode" type="text" name="kode" maxlength="3" placeholder="{{ $edit ? '' : ($kodeBerikut ?? 'S01') }}" value="{{ old('kode', $edit->kode ?? '') }}" {{ $edit ? 'readonly' : '' }}><div class="help">@if($edit)Kode tidak dapat diubah setelah dibuat.@else Kosongkan agar kode dibuat otomatis ({{ $kodeBerikut ?? 'habis' }}). Jumlah surveyor tidak dibatasi 12 (hingga S99).@endif</div></div>
         <div style="margin-bottom:10px"><label for="pendamping">Tenaga ahli pendamping</label><input id="pendamping" type="text" name="pendamping" maxlength="120" value="{{ old('pendamping', $edit->pendamping ?? '') }}"></div>
         <div class="aksi"><button class="btn" type="submit">Simpan surveyor</button>@if($edit)<a class="btn abu" href="{{ route('master', ['tab' => 'surveyor']) }}">Batal</a>@endif</div>
       </form>
     </div>
+  </div>
+
+  <div class="card tabel" style="margin-top:14px">
+    <h2>Penugasan klaster</h2>
+    <div class="help" style="margin-bottom:8px">Pilih surveyor penanggung jawab tiap klaster, lalu simpan. Surveyor hanya dapat mengunggah hasil untuk klaster miliknya.</div>
+    @if(empty($klaster))<div class="kosong">Belum ada klaster.</div>@else
+    <form method="post" action="{{ route('master.penugasan') }}">
+      @csrf
+      <table><thead><tr><th>Klaster</th><th>Kabupaten/kota</th><th>Jenis</th><th>Surveyor</th></tr></thead>
+      <tbody>@foreach($klaster as $k)
+        <tr><td><b>{{ $k->id_klaster }}</b></td><td>{{ $k->kab }}</td><td>{{ $k->jenis }}</td>
+          <td><select name="surveyor[{{ $k->id_klaster }}]"><option value="">— belum ditugaskan —</option>@foreach($surveyor as $s)<option value="{{ $s->kode }}" @selected($k->surveyor_kode === $s->kode)>{{ $s->kode }}{{ $s->nama ? ' · '.$s->nama : '' }}</option>@endforeach</select></td></tr>
+      @endforeach</tbody></table>
+      <div class="aksi" style="margin-top:10px"><button class="btn" type="submit">Simpan penugasan</button></div>
+    </form>
+    @endif
   </div>
 
 @elseif($tab === 'poi')

@@ -60,6 +60,11 @@ class MasterController extends Controller
                     FROM survei.surveyor s LEFT JOIN survei.klaster k ON k.surveyor_kode = s.kode
                     GROUP BY s.kode ORDER BY s.kode');
                 $data['edit'] = $ubah ? collect($data['surveyor'])->firstWhere('kode', (string) $ubah) : null;
+                $data['kodeBerikut'] = $this->kodeSurveyorBerikut();
+                $data['klaster'] = DB::select('
+                    SELECT k.id_klaster, k.jenis, k.surveyor_kode, b.nama AS kab
+                    FROM survei.klaster k LEFT JOIN ref.kabkota b ON b.kode = k.kode_kab
+                    ORDER BY b.nama, k.nomor');
                 break;
             case 'poi':
                 $data['poi'] = DB::select('SELECT id, jenis, nama, sumber, ST_Y(geom) AS lat, ST_X(geom) AS lon FROM ref.poi ORDER BY jenis, nama NULLS LAST, id');
@@ -535,12 +540,19 @@ class MasterController extends Controller
     {
         $d = $request->validate([
             'kode_asal' => ['nullable', 'string', 'size:3'],
-            'kode' => ['required', 'alpha_num', 'size:3'],
-            'nama' => ['nullable', 'string', 'max:120'],
+            'kode' => ['nullable', 'alpha_num', 'size:3'],
+            'nama' => ['required', 'string', 'max:120'],
             'pendamping' => ['nullable', 'string', 'max:120'],
-        ], ['kode.size' => 'Kode surveyor tepat 3 karakter (mis. S01).', 'kode.alpha_num' => 'Kode surveyor hanya huruf dan angka.']);
-        $kode = strtoupper($d['kode']);
+        ], [
+            'kode.size' => 'Kode surveyor tepat 3 karakter (mis. S13).',
+            'kode.alpha_num' => 'Kode surveyor hanya huruf dan angka.',
+            'nama.required' => 'Nama surveyor wajib diisi.',
+        ]);
         $asal = $d['kode_asal'] ?? null;
+        $kode = strtoupper($d['kode'] ?? '') ?: ($asal ? strtoupper($asal) : $this->kodeSurveyorBerikut());
+        if ($kode === null) {
+            return back()->withInput()->withErrors(['kode' => 'Kode otomatis habis (S01–S99); isi kode secara manual.']);
+        }
         if ($asal && strtoupper($asal) !== $kode) {
             return back()->withInput()->withErrors(['kode' => 'Kode surveyor tidak dapat diubah karena dipakai klaster dan kunjungan. Hapus lalu buat baru bila perlu.']);
         }
@@ -556,6 +568,54 @@ class MasterController extends Controller
         });
 
         return redirect()->route('master', ['tab' => 'surveyor'])->with('info', "Surveyor {$kode} disimpan.");
+    }
+
+    /** Kode berikutnya berformat S## (S01–S99) yang belum dipakai; null bila habis. */
+    private function kodeSurveyorBerikut(): ?string
+    {
+        $pakai = array_map('strtoupper', array_column(DB::select('SELECT kode FROM survei.surveyor'), 'kode'));
+        for ($i = 1; $i <= 99; $i++) {
+            $kode = sprintf('S%02d', $i);
+            if (! in_array($kode, $pakai, true)) {
+                return $kode;
+            }
+        }
+
+        return null;
+    }
+
+    /** Atur surveyor penanggung jawab tiap klaster sekaligus (form di tab Surveyor). */
+    public function penugasan(Request $request): RedirectResponse
+    {
+        $d = $request->validate([
+            'surveyor' => ['required', 'array'],
+            'surveyor.*' => ['nullable', 'string', 'size:3'],
+        ]);
+        $sah = array_column(DB::select('SELECT kode FROM survei.surveyor'), 'kode');
+        $lama = [];
+        foreach (DB::select('SELECT id_klaster, surveyor_kode FROM survei.klaster') as $k) {
+            $lama[$k->id_klaster] = $k->surveyor_kode;
+        }
+        $ubah = [];
+        foreach ($d['surveyor'] as $idKlaster => $kode) {
+            $kode = $kode === null || $kode === '' ? null : strtoupper($kode);
+            if (! array_key_exists($idKlaster, $lama) || $lama[$idKlaster] === $kode) {
+                continue;
+            }
+            if ($kode !== null && ! in_array($kode, $sah, true)) {
+                return back()->withErrors(['penugasan' => "Surveyor {$kode} tidak ada di daftar."]);
+            }
+            $ubah[$idKlaster] = $kode;
+        }
+        if ($ubah) {
+            Audit::jalankan(function () use ($ubah) {
+                foreach ($ubah as $idKlaster => $kode) {
+                    DB::update('UPDATE survei.klaster SET surveyor_kode = ? WHERE id_klaster = ?', [$kode, (string) $idKlaster]);
+                }
+            });
+        }
+
+        return redirect()->route('master', ['tab' => 'surveyor'])->with('info', count($ubah).' klaster diperbarui penugasannya.');
     }
 
     private function simpanPoi(Request $request): RedirectResponse

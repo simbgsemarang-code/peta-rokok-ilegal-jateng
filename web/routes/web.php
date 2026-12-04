@@ -84,6 +84,7 @@ Route::middleware(['auth', 'aktif'])->group(function () {
         Route::post('/master/operasi/{id}/pelanggar', [MasterController::class, 'pelanggarTambah'])->whereNumber('id')->name('master.pelanggar.tambah');
         Route::post('/master/pelanggar/{pid}', [MasterController::class, 'pelanggarUbah'])->whereNumber('pid')->name('master.pelanggar.ubah');
         Route::post('/master/pelanggar/{pid}/hapus', [MasterController::class, 'pelanggarHapus'])->whereNumber('pid')->name('master.pelanggar.hapus');
+        Route::post('/master/penugasan', [MasterController::class, 'penugasan'])->name('master.penugasan');
         Route::post('/master/{entitas}', [MasterController::class, 'simpan'])->where('entitas', 'merek|tarif|surveyor|poi')->name('master.simpan');
         Route::post('/master/{entitas}/{id}/hapus', [MasterController::class, 'hapus'])->where('entitas', 'merek|tarif|surveyor|poi')->name('master.hapus');
 
