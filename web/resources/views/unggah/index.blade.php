@@ -124,8 +124,8 @@
           @foreach($jenis as $kode => $label)<option value="{{ $kode }}" @selected(old('jenis') === $kode)>{{ $label }}</option>@endforeach
         </select></div>
       <div><label for="kode_responden">Kode outlet / nomor responden</label>
-        <input id="kode_responden" type="text" name="kode_responden" value="{{ old('kode_responden') }}" maxlength="30" required placeholder="mis. 3317-1-01 atau K3">
-        <div class="help">Observasi dan pedagang: kode outlet (klaster-nomor, mis. 3317-1-01). Konsumen: nomor responden dalam klaster (mis. K3).</div></div>
+        <input id="kode_responden" type="text" name="kode_responden" value="{{ old('kode_responden') }}" maxlength="30" required placeholder="mis. 3317-1-01 atau 3317-1-K3">
+        <div class="help">Observasi dan pedagang: kode outlet (klaster-nomor, mis. 3317-1-01). Konsumen: klaster-K-nomor responden (mis. 3317-1-K3 = responden ke-3 di klaster 3317-1).</div></div>
       <div><label for="tanggal_survei">Tanggal survei</label>
         <input id="tanggal_survei" type="date" name="tanggal_survei" value="{{ old('tanggal_survei', now()->toDateString()) }}" min="2026-01-01" max="{{ now()->toDateString() }}" required></div>
     </div>
