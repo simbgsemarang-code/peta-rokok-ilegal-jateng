@@ -6,7 +6,9 @@ Status: **sudah diuji pada PostgreSQL 17 + PostGIS 3.5.2 (Docker), 25 November 2
 | Berkas | Isi |
 |---|---|
 | `01_skema.sql` | Skema, tabel, indeks, trigger, view, dan peran basis data |
-| `02_data_referensi.sql` | Data awal: 35 kab/kota, 576 kecamatan, 8.563 desa/kelurahan, 12 surveyor, 103 klaster hasil undian, merek, bobot skor, batas kab/kota sementara |
+| `06_klaster_survei.sql` | Migrasi untuk server yang sudah berjalan: memuat ulang daftar 98 klaster (sampel area 556 outlet, 8 perokok per klaster, tanpa kunjungan ulang): memilih klaster yang dipertahankan, menyusun ulang nomor, dan memperbarui penugasan serta target outlet/konsumen. Idempotent; dijalankan otomatis oleh `deploy/terapkan-arsip.sh` |
+| `07_hapus_wilayah_eks.sql` | Migrasi untuk server yang sudah berjalan: menghapus kolom pengelompokan antarkabupaten dari `ref.kabkota` dan view petanya, karena analisis dilakukan per 35 kab/kota. Idempotent; dijalankan otomatis oleh `deploy/terapkan-arsip.sh`. Belum diuji pada PostgreSQL |
+| `02_data_referensi.sql` | Data awal: 35 kab/kota, 576 kecamatan, 8.563 desa/kelurahan, 12 surveyor, 98 klaster hasil undian, merek, bobot skor, batas kab/kota sementara |
 | `03_uji_fungsi.sql` | Skrip uji fungsi; hanya untuk basis data uji karena menambah data contoh |
 | `04_batas_turunan.sql` | Menyusun batas desa/kelurahan dari cincin poligon mentah, lalu menurunkan batas kecamatan dan kab/kota (menggantikan batas sementara). Dijalankan setelah `buat_batas_desa.php` |
 | `buat_batas_desa.php` | Membuat SQL pemuat cincin poligon (`stg.cincin`) dari `data-wilayah/batas_desa/*.sql` (sumber: cahyadsn/wilayah_boundaries, MIT) |
@@ -105,14 +107,15 @@ SELECT k.nama, r.tahun, r.operasi, r.pelanggar, r.jumlah_batang
 FROM penindakan.v_rekap_kabkota r JOIN ref.kabkota k ON k.kode = r.kode_kab
 ORDER BY r.pelanggar DESC;
 
--- Proporsi outlet berindikasi per wilayah eks-karesidenan (belum berbobot)
-SELECT k.wilayah_eks,
+-- Proporsi outlet berindikasi per kab/kota (belum berbobot)
+SELECT k.kode, k.nama, count(*) AS outlet_menjual,
        count(*) FILTER (WHERE o.berindikasi)::numeric / count(*) AS proporsi
 FROM survei.kunjungan_outlet o
 JOIN survei.klaster s ON s.id_klaster = o.id_klaster
 JOIN ref.kabkota k ON k.kode = s.kode_kab
 WHERE o.jenis_sampel = 'area' AND o.menjual_rokok
-GROUP BY k.wilayah_eks;
+GROUP BY k.kode, k.nama
+ORDER BY k.kode;
 
 -- Outlet berindikasi dalam radius 1 km dari pasar
 SELECT o.id_outlet, p.nama AS pasar
@@ -129,7 +132,7 @@ Diuji 25 November 2026 pada PostgreSQL 17.6 (Windows, portabel). PostGIS 3.7 tid
 | Yang diuji | Hasil |
 |---|---|
 | Pemuatan `01_skema.sql` dan `02_data_referensi.sql` | Berhasil tanpa galat |
-| Data referensi | 35 kab/kota, 576 kecamatan, 8.563 desa/kelurahan (753 kelurahan), 103 klaster (59 indikasi, semua punya desa cadangan), 6 kab/kota koridor, bobot skor 100% |
+| Data referensi | 35 kab/kota, 576 kecamatan, 8.563 desa/kelurahan (753 kelurahan), 98 klaster (57 indikasi dan 41 pembanding, semua punya desa cadangan), 6 kab/kota koridor, bobot skor 100% |
 | Operator tanpa kab/kota | Ditolak |
 | Impor penindakan | Saat pratinjau tidak tampil; setelah `simpan_impor` tampil (1 pelanggar, 600 batang); setelah `batalkan_impor` hilang lagi |
 | Normalisasi merek | "Hummer" tercatat sebagai HUMER lewat alias |
@@ -145,7 +148,7 @@ Diuji 25 November 2026 pada PostgreSQL 17.6 (Windows, portabel). PostGIS 3.7 tid
 
 ## Catatan
 
-- Saat `02_data_referensi.sql` dijalankan, log audit ikut mencatat 103 klaster dan 5 bobot skor dengan `pengguna_id` kosong. Ini wajar: baris itu menandai pemuatan awal oleh sistem.
+- Saat `02_data_referensi.sql` dijalankan, log audit ikut mencatat 98 klaster dan 5 bobot skor dengan `pengguna_id` kosong. Ini wajar: baris itu menandai pemuatan awal oleh sistem.
 - Batas kab/kota di `02_data_referensi.sql` hanya **sementara** (disederhanakan, sumber ghapsara/indonesia-atlas, data sekitar 2016). Batas kecamatan dan desa belum ada. Batas resmi perlu diperoleh dari BIG, BPS, atau Bappeda (Bab VII Laporan Pendahuluan).
 - Data penindakan 2023–2026 belum dimuat; pemuatan dilakukan lewat fitur impor aplikasi (alur pada Gambar "Alur impor data penindakan").
 - Tarif cukai, pajak rokok, dan PPN di `ref.tarif` sengaja dikosongkan; diisi admin sesuai regulasi yang berlaku.

@@ -130,16 +130,16 @@ class PublikController extends Controller
     {
         abort_unless(config('publik.tampilkan_data'), 404);
         $rows = DB::select('
-            SELECT r.tahun, k.nama, k.wilayah_eks, r.operasi, r.pelanggar, r.jumlah_batang
+            SELECT r.tahun, k.nama, r.operasi, r.pelanggar, r.jumlah_batang
             FROM penindakan.v_rekap_kabkota r JOIN ref.kabkota k ON k.kode = r.kode_kab
             ORDER BY r.tahun, k.nama');
 
         return response()->streamDownload(function () use ($rows) {
             $f = fopen('php://output', 'w');
             fwrite($f, "\xEF\xBB\xBF");   // BOM agar Excel membaca UTF-8
-            fputcsv($f, ['Tahun', 'Kabupaten/Kota', 'Wilayah eks-karesidenan', 'Jumlah operasi', 'Jumlah pelaku ditemukan melanggar', 'Jumlah batang disita']);
+            fputcsv($f, ['Tahun', 'Kabupaten/Kota', 'Jumlah operasi', 'Jumlah pelaku ditemukan melanggar', 'Jumlah batang disita']);
             foreach ($rows as $r) {
-                fputcsv($f, [$r->tahun, $r->nama, $r->wilayah_eks, $r->operasi, $r->pelanggar, $r->jumlah_batang]);
+                fputcsv($f, [$r->tahun, $r->nama, $r->operasi, $r->pelanggar, $r->jumlah_batang]);
             }
             fclose($f);
         }, 'penindakan-rokok-ilegal-jateng-per-kabkota.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);

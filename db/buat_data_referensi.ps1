@@ -22,8 +22,8 @@ foreach ($line in [IO.File]::ReadLines("$root\data-wilayah\wilayah.sql")) {
   }
 }
 $alok = Import-Csv "$root\laporan\data\rep_alokasi.csv"
-$wil = @{}; $kor = @{}
-foreach ($a in $alok) { $wil[$a.kab.ToUpper()] = $a.wilayah; $kor[$a.kab.ToUpper()] = ($a.catatan -match 'Koridor') }
+$kor = @{}
+foreach ($a in $alok) { $kor[$a.kab.ToUpper()] = ($a.catatan -match 'Koridor') }
 
 L '-- ====================================================================='
 L '-- Data referensi awal (dibuat otomatis oleh buat_data_referensi.ps1)'
@@ -34,8 +34,8 @@ L ''
 L '-- Kabupaten/kota'
 foreach ($k in $kab.Keys) {
   $nm = $kab[$k]; $jenis = 'Kabupaten'; if ($nm -like 'Kota *') { $jenis = 'Kota' }
-  $w = $wil[$nm.ToUpper()]; $kr = 'false'; if ($kor[$nm.ToUpper()]) { $kr = 'true' }
-  L ("INSERT INTO ref.kabkota (kode, kode_bps, nama, jenis, wilayah_eks, koridor) VALUES ({0}, {1}, {2}, {3}, {4}, {5});" -f (Q $k), (Q ($k -replace '\.', '')), (Q $nm), (Q $jenis), (Q $w), $kr)
+  $kr = 'false'; if ($kor[$nm.ToUpper()]) { $kr = 'true' }
+  L ("INSERT INTO ref.kabkota (kode, kode_bps, nama, jenis, koridor) VALUES ({0}, {1}, {2}, {3}, {4});" -f (Q $k), (Q ($k -replace '\.', '')), (Q $nm), (Q $jenis), $kr)
 }
 L ''
 L '-- Kecamatan'

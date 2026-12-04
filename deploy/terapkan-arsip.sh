@@ -27,6 +27,24 @@ if [[ -f "$APP_DIR/db/05_audit_master.sql" ]]; then
   fi
 fi
 
+info "1c/5 Basis data: klaster survei, 98 klaster (sampel area 556 outlet, 8 perokok per klaster; idempotent)"
+if [[ -f "$APP_DIR/db/06_klaster_survei.sql" ]]; then
+  if sudo -u postgres psql -d peta_rokok_ilegal -v ON_ERROR_STOP=1 -q -f "$APP_DIR/db/06_klaster_survei.sql" >/dev/null 2>&1; then
+    echo "  klaster survei diperbarui"
+  else
+    echo "  PERINGATAN: db/06_klaster_survei.sql gagal dijalankan; data klaster survei belum diperbarui." >&2
+  fi
+fi
+
+info "1d/5 Basis data: analisis per kab/kota, kolom pengelompokan lama dihapus (idempotent)"
+if [[ -f "$APP_DIR/db/07_hapus_wilayah_eks.sql" ]]; then
+  if sudo -u postgres psql -d peta_rokok_ilegal -v ON_ERROR_STOP=1 -q -f "$APP_DIR/db/07_hapus_wilayah_eks.sql" >/dev/null 2>&1; then
+    echo "  skema kab/kota diperbarui"
+  else
+    echo "  PERINGATAN: db/07_hapus_wilayah_eks.sql gagal dijalankan; kolom lama masih ada (aplikasi tetap berfungsi)." >&2
+  fi
+fi
+
 info "2/5 Izin berkas"
 chown -R www-data:www-data storage bootstrap/cache
 chown root:www-data .env

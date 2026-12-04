@@ -136,7 +136,7 @@ class PetaController extends Controller
         $filter = $tahun ? 'WHERE tahun = ?' : '';
         try {
             $rows = DB::select("
-                SELECT k.kode, k.nama, k.wilayah_eks, k.koridor, ST_AsGeoJSON(k.geom, 4) AS geom,
+                SELECT k.kode, k.nama, k.koridor, ST_AsGeoJSON(k.geom, 4) AS geom,
                        COALESCE(r.operasi, 0) AS operasi, COALESCE(r.pelanggar, 0) AS pelanggar, COALESCE(r.jumlah_batang, 0) AS jumlah_batang
                 FROM ref.kabkota k
                 LEFT JOIN (SELECT kode_kab, sum(operasi) AS operasi, sum(pelanggar) AS pelanggar, sum(jumlah_batang) AS jumlah_batang
@@ -161,7 +161,6 @@ class PetaController extends Controller
                 'properties' => [
                     'kode' => $r->kode,
                     'nama' => $r->nama,
-                    'wilayah_eks' => $r->wilayah_eks,
                     'koridor' => (bool) $r->koridor,
                     'operasi' => (int) $r->operasi,
                     'pelanggar' => (int) $r->pelanggar,

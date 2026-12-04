@@ -26,7 +26,6 @@ CREATE TABLE ref.kabkota (
   kode_bps     char(4)     NOT NULL UNIQUE,           -- '3320'
   nama         text        NOT NULL,                  -- 'Kabupaten Jepara'
   jenis        text        NOT NULL CHECK (jenis IN ('Kabupaten', 'Kota')),
-  wilayah_eks  text        NOT NULL CHECK (wilayah_eks IN ('Semarang', 'Pati', 'Surakarta', 'Pekalongan', 'Banyumas', 'Kedu')),
   koridor      boolean     NOT NULL DEFAULT false,    -- sitaan >= 50.000 batang dalam satu baris data
   geom         geometry(MultiPolygon, 4326)
 );
@@ -636,7 +635,7 @@ GROUP BY kode_desa;
 
 -- 8.5 Lapisan peta untuk GeoServer dan peran penampil (tanpa titik outlet dan data pribadi)
 CREATE VIEW publik.v_pelanggar_kabkota AS
-SELECT k.kode, k.nama, k.wilayah_eks, k.koridor, k.geom,
+SELECT k.kode, k.nama, k.koridor, k.geom,
        COALESCE(r.pelanggar, 0) AS pelanggar,
        COALESCE(r.jumlah_batang, 0) AS jumlah_batang
 FROM ref.kabkota k

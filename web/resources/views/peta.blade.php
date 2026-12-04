@@ -124,7 +124,7 @@
   function popup(p, tingkat) {
     let h = '<b>' + esc(p.nama) + '</b>';
     if (tingkat === 'kab') {
-      h += (p.koridor ? ' <small>(wilayah koridor)</small>' : '') + '<br>Eks-karesidenan ' + esc(p.wilayah_eks) +
+      h += (p.koridor ? ' <small>(wilayah koridor)</small>' : '') +
         '<br>' + nf.format(p.pelanggar) + ' pelanggar · ' + nf.format(p.operasi) + ' operasi<br>' + nf.format(p.jumlah_batang) + ' batang' +
         '<div style="margin-top:8px"><button class="btn kecil" data-lv="kecamatan" data-kab="' + esc(p.kode) + '">Kecamatan</button> ' +
         '<button class="btn kecil alt" data-lv="desa" data-kab="' + esc(p.kode) + '">Desa/kelurahan</button></div>';
