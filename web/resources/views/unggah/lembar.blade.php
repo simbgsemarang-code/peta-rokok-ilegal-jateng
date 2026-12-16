@@ -21,7 +21,7 @@
         <input id="tanggal_survei" type="date" name="tanggal_survei" value="{{ old('tanggal_survei', now()->toDateString()) }}" min="2026-01-01" max="{{ now()->toDateString() }}" required></div>
     </div>
 
-    <p class="muted">Satu halaman dihitung satu lembar; kertas yang dicetak bolak-balik berarti dua lembar. Tiap lembar berupa foto (JPG/PNG/WebP) atau PDF, maks. 5 MB. Nomor yang sudah pernah diunggah akan diganti.</p>
+    <p class="muted">Satu halaman dihitung satu lembar; kertas yang dicetak bolak-balik berarti dua lembar. Tiap lembar berupa foto (JPG/PNG/WebP; foto besar diperkecil otomatis) atau PDF maks. 5 MB. Nomor yang sudah pernah diunggah akan diganti.</p>
     <div class="baris" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr))">
       @for($n = 1; $n <= $maks; $n++)
         <div class="slot-lembar" data-n="{{ $n }}"><label for="lembar{{ $n }}">Lembar {{ $n }}</label>
@@ -30,7 +30,7 @@
     </div>
 
     <div class="baris" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
-      <div><label for="foto">Foto bukti (maks. 5 foto, masing-masing 5 MB)</label>
+      <div><label for="foto">Foto bukti (maks. 5 foto)</label>
         <input id="foto" type="file" name="foto[]" accept="image/jpeg,image/png,image/webp" multiple>
         <div class="help">Wajib pada unggahan pertama untuk tiap kode.</div></div>
       <div><label for="catatan">Catatan (opsional)</label>

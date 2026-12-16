@@ -111,6 +111,7 @@
   <p class="muted">Angka kiri adalah jumlah outlet atau responden yang sudah diunggah, angka kanan adalah target klaster.</p>
 </div>
 
+@include('unggah.kecilkan')
 @if($mode === 'lembar')
   @include('unggah.lembar')
 @else
@@ -138,7 +139,7 @@
     <div class="baris" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
       <div><label for="berkas">Berkas instrumen yang sudah diisi (.docx, .doc, .pdf, .xlsx, .xls; maks. 8 MB)</label>
         <input id="berkas" type="file" name="berkas" accept=".docx,.doc,.pdf,.xlsx,.xls" required></div>
-      <div><label for="foto">Foto bukti (1–5 foto JPG/PNG/WebP, masing-masing maks. 5 MB)</label>
+      <div><label for="foto">Foto bukti (1–5 foto JPG/PNG/WebP; foto besar diperkecil otomatis)</label>
         <input id="foto" type="file" name="foto[]" accept="image/jpeg,image/png,image/webp" multiple required>
         <div class="help" id="info-foto">Pilih beberapa foto sekaligus.</div></div>
     </div>
