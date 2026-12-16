@@ -49,7 +49,7 @@
         <td>{{ $u->id }}</td>
         <td>{{ $u->pengunggah }}@if($u->surveyor_kode)<br><small>{{ $u->surveyor_kode }}{{ $u->nama_surveyor ? ' · '.$u->nama_surveyor : '' }}</small>@endif</td>
         <td>{{ $u->id_klaster }}<br><small>{{ $u->kab }}</small></td>
-        <td>{{ $jenis[$u->jenis] }}</td>
+        <td>{{ $jenis[$u->jenis] }}@if($u->lembar)<br><small>lembar {{ $u->lembar }} dari {{ $jumlahLembar[$u->jenis] }}</small>@endif</td>
         <td>{{ $u->kode_responden }}</td>
         <td>{{ Format::hari($u->tanggal_survei) }}<br><small>diunggah {{ Format::tanggal($u->diunggah_pada) }}</small></td>
         <td>
@@ -80,8 +80,8 @@
 @else
 <div class="kepala">
   <div>
-    <h1>Unggah hasil survei</h1>
-    <p>Surveyor {{ $namaKab ?: $namaSurveyor?->kode }}@if(! $namaKab && $namaSurveyor?->nama) · {{ $namaSurveyor->nama }}@endif. Kirim berkas instrumen yang sudah diisi beserta foto bukti.</p>
+    <h1>{{ $mode === 'lembar' ? 'Unggah per lembar' : 'Unggah per file' }}</h1>
+    <p>Surveyor {{ $namaKab ?: $namaSurveyor?->kode }}@if(! $namaKab && $namaSurveyor?->nama) · {{ $namaSurveyor->nama }}@endif. {{ $mode === 'lembar' ? 'Foto atau pindai tiap lembar instrumen yang sudah diisi. Boleh dikirim sebagian dulu.' : 'Kirim berkas instrumen yang sudah diisi beserta foto bukti.' }}</p>
   </div>
 </div>
 
@@ -111,6 +111,9 @@
   <p class="muted">Angka kiri adalah jumlah outlet atau responden yang sudah diunggah, angka kanan adalah target klaster.</p>
 </div>
 
+@if($mode === 'lembar')
+  @include('unggah.lembar')
+@else
 <div class="card">
   <h2>Unggah berkas baru</h2>
   <form id="form-unggah" method="post" action="{{ route('unggah.simpan') }}" enctype="multipart/form-data">
@@ -146,6 +149,7 @@
   </form>
 </div>
 @endif
+@endif
 
 <div class="card tabel">
   <h2>Riwayat unggahan Anda</h2>
@@ -159,7 +163,7 @@
       <tr>
         <td>{{ $u->id }}</td>
         <td>{{ $u->id_klaster }}<br><small>{{ $u->kab }}</small></td>
-        <td>{{ $jenis[$u->jenis] }}</td>
+        <td>{{ $jenis[$u->jenis] }}@if($u->lembar)<br><small>lembar {{ $u->lembar }} dari {{ $jumlahLembar[$u->jenis] }}</small>@endif</td>
         <td>{{ $u->kode_responden }}</td>
         <td>{{ Format::hari($u->tanggal_survei) }}<br><small>diunggah {{ Format::tanggal($u->diunggah_pada) }}</small></td>
         <td>
@@ -185,7 +189,7 @@
 @endif
 @endsection
 
-@if(! $admin)
+@if(! $admin && $mode === 'file')
 @push('skrip')
 <script>
 (function () {

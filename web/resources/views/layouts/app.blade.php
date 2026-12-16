@@ -17,7 +17,8 @@
     <nav class="nav">
       @if($p->peran === 'surveyor')
         <div class="grup">Surveyor</div>
-        <a href="{{ route('unggah') }}" class="{{ request()->routeIs('unggah*') ? 'aktif' : '' }}">Unggah hasil survei</a>
+        <a href="{{ route('unggah') }}" class="{{ request()->routeIs('unggah') ? 'aktif' : '' }}">Unggah per file</a>
+        <a href="{{ route('unggah.lembar') }}" class="{{ request()->routeIs('unggah.lembar') ? 'aktif' : '' }}">Unggah per lembar</a>
       @else
       <a href="{{ route('peta') }}" class="{{ request()->routeIs('peta') ? 'aktif' : '' }}">Peta penindakan</a>
       <a href="{{ route('rekap') }}" class="{{ request()->routeIs('rekap') ? 'aktif' : '' }}">Rekap penindakan</a>

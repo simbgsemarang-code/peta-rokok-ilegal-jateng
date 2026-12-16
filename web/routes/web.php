@@ -59,6 +59,8 @@ Route::middleware(['auth', 'aktif', 'sandi'])->group(function () {
     });
     Route::middleware('peran:surveyor')->group(function () {
         Route::post('/unggah', [UnggahSurveiController::class, 'simpan'])->name('unggah.simpan');
+        Route::get('/unggah-lembar', [UnggahSurveiController::class, 'index'])->name('unggah.lembar');
+        Route::post('/unggah-lembar', [UnggahSurveiController::class, 'simpanLembar'])->name('unggah.lembar.simpan');
         Route::post('/unggah/{id}/hapus', [UnggahSurveiController::class, 'hapus'])->whereNumber('id')->name('unggah.hapus');
     });
 
