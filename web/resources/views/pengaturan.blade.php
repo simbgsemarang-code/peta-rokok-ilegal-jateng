@@ -75,17 +75,17 @@
     </tbody></table>
   </div>
   <div class="card">
-    <h2>Akun surveyor sekaligus</h2>
-    <p class="muted">Membuat akun untuk setiap surveyor yang belum punya akun (email <code>kode@surveyor.sipadi-jateng.my.id</code>, mis. s13@…) dengan sandi acak, lalu mengunduh daftarnya. Sandi hanya disimpan sebagai hash, jadi sandi awal hanya ada di berkas unduhan ini dan tidak dapat dilihat lagi.</p>
+    <h2>Akun surveyor per kabupaten/kota</h2>
+    <p class="muted">Membuat satu akun untuk setiap kabupaten/kota yang belum punya akun, dengan sandi acak, lalu mengunduh daftarnya. Surveyor masuk di <code>{{ route('masuk.surveyor') }}</code> dengan memilih nama kab/kota dan mengisi sandi. Sandi hanya disimpan sebagai hash, jadi sandi awal hanya ada di berkas unduhan ini dan tidak dapat dilihat lagi.</p>
     <form method="post" action="{{ route('pengaturan.surveyor.kredensial') }}">
       @csrf
-      <label style="display:block;margin-bottom:10px"><input type="checkbox" name="setel_ulang" value="1"> Setel ulang sandi surveyor yang sudah punya akun (sandi lama tidak berlaku lagi)</label>
+      <label style="display:block;margin-bottom:10px"><input type="checkbox" name="setel_ulang" value="1"> Setel ulang sandi kab/kota yang sudah punya akun (sandi lama tidak berlaku lagi)</label>
       <div class="aksi">
         <button class="btn" type="submit" name="format" value="txt">Unduh teks (siap salin ke WhatsApp)</button>
         <button class="btn abu" type="submit" name="format" value="csv">Unduh CSV (Excel)</button>
       </div>
     </form>
-    <p class="muted" style="margin-top:8px">Kirim kredensial ke tiap surveyor lewat pesan pribadi. Di grup WhatsApp semua anggota akan melihat sandi satu sama lain.</p>
+    <p class="muted" style="margin-top:8px">Kirim sandi ke surveyor tiap kab/kota lewat pesan pribadi. Di grup WhatsApp semua anggota akan melihat sandi satu sama lain.</p>
   </div>
   <div class="card">
     <h2>Tambah pengguna</h2>
@@ -95,8 +95,8 @@
         <div><label for="u_nama">Nama</label><input id="u_nama" type="text" name="nama" value="{{ old('nama') }}" required></div>
         <div><label for="u_email">Email</label><input id="u_email" type="email" name="email" value="{{ old('email') }}" required></div>
         <div><label for="u_peran">Peran</label><select id="u_peran" name="peran"><option value="penampil">Penampil (hanya melihat)</option><option value="operator">Operator kab/kota</option><option value="surveyor">Surveyor (hanya unggah hasil survei)</option><option value="admin">Admin</option></select></div>
-        <div><label for="u_kab">Kab/kota (khusus operator)</label><select id="u_kab" name="kode_kab"><option value="">—</option>@foreach($kabkota as $k)<option value="{{ $k->kode }}">{{ $k->nama }}</option>@endforeach</select></div>
-        <div><label for="u_surveyor">Kode surveyor (khusus surveyor)</label><select id="u_surveyor" name="surveyor_kode"><option value="">—</option>@foreach($surveyor as $s)<option value="{{ $s->kode }}">{{ $s->kode }}{{ $s->nama ? ' · '.$s->nama : '' }}</option>@endforeach</select></div>
+        <div><label for="u_kab">Kab/kota (operator atau surveyor)</label><select id="u_kab" name="kode_kab"><option value="">—</option>@foreach($kabkota as $k)<option value="{{ $k->kode }}">{{ $k->nama }}</option>@endforeach</select></div>
+        <div><label for="u_surveyor">Kode surveyor (bila surveyor tanpa kab/kota)</label><select id="u_surveyor" name="surveyor_kode"><option value="">—</option>@foreach($surveyor as $s)<option value="{{ $s->kode }}">{{ $s->kode }}{{ $s->nama ? ' · '.$s->nama : '' }}</option>@endforeach</select></div>
         <div><label for="u_sandi">Kata sandi awal</label><input id="u_sandi" type="password" name="sandi" autocomplete="new-password" minlength="10" required><div class="help">Minimal 10 karakter.</div></div>
       </div>
       <button class="btn" type="submit">Tambah pengguna</button>

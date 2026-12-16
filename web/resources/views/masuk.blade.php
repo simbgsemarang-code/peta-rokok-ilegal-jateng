@@ -24,7 +24,8 @@
       <input id="sandi" type="password" name="sandi" autocomplete="current-password" required>
     </div>
     <button class="btn" type="submit" style="width:100%">Masuk</button>
-    <p style="margin:16px 0 0;text-align:center;font-size:13px"><a href="{{ route('beranda') }}">← Kembali ke beranda</a></p>
+    <p style="margin:16px 0 0;text-align:center;font-size:13px"><a href="{{ route('masuk.surveyor') }}">Masuk sebagai surveyor kabupaten/kota</a></p>
+    <p style="margin:8px 0 0;text-align:center;font-size:13px"><a href="{{ route('beranda') }}">← Kembali ke beranda</a></p>
   </form>
 </div>
 </body>

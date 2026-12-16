@@ -37,7 +37,7 @@
     </nav>
     <div class="user">
       <b>{{ $p->nama }}</b>
-      {{ $p->labelPeran() }}@if($p->kode_kab) · {{ $p->kode_kab }}@endif
+      {{ $p->labelPeran() }}@if($p->kode_kab && $p->peran !== 'surveyor') · {{ $p->kode_kab }}@endif
       @if($p->surveyor_kode) · {{ $p->surveyor_kode }}@endif
       <form method="post" action="{{ route('keluar') }}">@csrf<button class="btn kecil abu" type="submit">Keluar</button></form>
     </div>

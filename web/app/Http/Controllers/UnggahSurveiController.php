@@ -12,6 +12,8 @@ use Illuminate\Support\Str;
 /**
  * Unggahan hasil survei: surveyor mengirim berkas instrumen yang sudah diisi (observasi outlet, kuesioner
  * pedagang, kuesioner konsumen) beserta foto bukti. Admin memeriksa dan menerima atau meminta perbaikan.
+ * Akun surveyor terikat ke satu kab/kota (melihat semua klaster di kab/kota itu) atau, untuk akun lama,
+ * ke satu kode surveyor (melihat klaster penugasannya).
  * Berkas disimpan di disk privat (storage/app/private/survei) dan hanya dapat diunduh lewat rute terautentikasi.
  */
 class UnggahSurveiController extends Controller
@@ -31,12 +33,16 @@ class UnggahSurveiController extends Controller
         $p = Auth::user();
         $admin = $p->peran === 'admin';
 
-        $filter = ['surveyor' => '', 'status' => '', 'jenis' => ''];
+        $filter = ['kab' => '', 'surveyor' => '', 'status' => '', 'jenis' => ''];
         $kondisi = [];
         $param = [];
         if ($admin) {
             foreach (array_keys($filter) as $k) {
                 $filter[$k] = (string) $request->query($k, '');
+            }
+            if ($filter['kab'] !== '') {
+                $kondisi[] = 'k.kode_kab = ?';
+                $param[] = $filter['kab'];
             }
             if ($filter['surveyor'] !== '') {
                 $kondisi[] = 'u.surveyor_kode = ?';
@@ -50,6 +56,9 @@ class UnggahSurveiController extends Controller
                 $kondisi[] = 'u.jenis = ?';
                 $param[] = $filter['jenis'];
             }
+        } elseif ($p->kode_kab) {
+            $kondisi[] = 'k.kode_kab = ?';
+            $param[] = $p->kode_kab;
         } else {
             $kondisi[] = 'u.surveyor_kode = ?';
             $param[] = $p->surveyor_kode;
@@ -63,7 +72,7 @@ class UnggahSurveiController extends Controller
             FROM survei.unggahan u
             JOIN survei.klaster k ON k.id_klaster = u.id_klaster
             JOIN ref.kabkota kb ON kb.kode = k.kode_kab
-            JOIN survei.surveyor s ON s.kode = u.surveyor_kode
+            LEFT JOIN survei.surveyor s ON s.kode = u.surveyor_kode
             LEFT JOIN app.pengguna pu ON pu.id = u.diunggah_oleh
             {$where}
             ORDER BY u.id DESC
@@ -87,6 +96,7 @@ class UnggahSurveiController extends Controller
         ];
 
         if ($admin) {
+            $data['kabkota'] = DB::select('SELECT kode, nama FROM ref.kabkota ORDER BY kode');
             $data['surveyor'] = DB::select('SELECT kode, nama FROM survei.surveyor ORDER BY kode');
             $data['ringkas'] = DB::selectOne("
                 SELECT count(*) AS total,
@@ -95,6 +105,7 @@ class UnggahSurveiController extends Controller
                        count(*) FILTER (WHERE status = 'perbaikan') AS perbaikan
                 FROM survei.unggahan");
         } else {
+            $milik = $p->kode_kab ? 'k.kode_kab = ?' : 'k.surveyor_kode = ?';
             $data['klaster'] = DB::select("
                 SELECT k.id_klaster, kb.nama AS kab, d.nama AS desa, k.outlet_target, k.konsumen_target,
                        count(DISTINCT u.kode_responden) FILTER (WHERE u.jenis = 'observasi') AS n_observasi,
@@ -104,10 +115,11 @@ class UnggahSurveiController extends Controller
                 JOIN ref.kabkota kb ON kb.kode = k.kode_kab
                 LEFT JOIN ref.desa d ON d.kode = CASE WHEN k.desa_cadangan_dipakai THEN k.kode_desa_cadangan ELSE k.kode_desa END
                 LEFT JOIN survei.unggahan u ON u.id_klaster = k.id_klaster
-                WHERE k.surveyor_kode = ?
+                WHERE {$milik}
                 GROUP BY k.id_klaster, kb.nama, d.nama, k.outlet_target, k.konsumen_target, k.kode_kab, k.nomor
-                ORDER BY k.kode_kab, k.nomor", [$p->surveyor_kode]);
+                ORDER BY k.kode_kab, k.nomor", [$p->kode_kab ?: $p->surveyor_kode]);
             $data['namaSurveyor'] = DB::selectOne('SELECT kode, nama FROM survei.surveyor WHERE kode = ?', [$p->surveyor_kode]);
+            $data['namaKab'] = $p->kode_kab ? DB::selectOne('SELECT nama FROM ref.kabkota WHERE kode = ?', [$p->kode_kab])?->nama : null;
         }
 
         return view('unggah.index', $data);
@@ -150,9 +162,9 @@ class UnggahSurveiController extends Controller
             'foto.*.uploaded' => 'Salah satu foto gagal diunggah. Ukuran total kiriman mungkin melebihi batas server (40 MB).',
         ]);
 
-        // Klaster harus milik surveyor ini
-        $klaster = DB::selectOne('SELECT id_klaster FROM survei.klaster WHERE id_klaster = ? AND surveyor_kode = ?', [$data['id_klaster'], $p->surveyor_kode]);
-        if (! $klaster) {
+        // Klaster harus berada di kab/kota akun ini (atau penugasan surveyor ini)
+        $klaster = DB::selectOne('SELECT id_klaster, kode_kab, surveyor_kode FROM survei.klaster WHERE id_klaster = ?', [$data['id_klaster']]);
+        if (! $klaster || ! $this->milikSaya($klaster->surveyor_kode, $klaster->kode_kab)) {
             return back()->withErrors(['id_klaster' => 'Klaster tersebut bukan penugasan Anda.'])->withInput();
         }
 
@@ -177,10 +189,11 @@ class UnggahSurveiController extends Controller
                 $daftarFoto[] = ['nama_asli' => $this->namaTampil($f->getClientOriginalName()), 'path' => $pathFoto, 'ukuran' => $f->getSize()];
             }
 
-            $id = Audit::jalankan(function () use ($data, $kode, $p, $berkas, $pathBerkas, $daftarFoto) {
+            $surveyorKode = $p->surveyor_kode ?: $klaster->surveyor_kode;
+            $id = Audit::jalankan(function () use ($data, $kode, $p, $surveyorKode, $berkas, $pathBerkas, $daftarFoto) {
                 $id = DB::table('survei.unggahan')->insertGetId([
                     'id_klaster' => $data['id_klaster'],
-                    'surveyor_kode' => $p->surveyor_kode,
+                    'surveyor_kode' => $surveyorKode,
                     'jenis' => $data['jenis'],
                     'kode_responden' => $kode,
                     'tanggal_survei' => $data['tanggal_survei'],
@@ -217,9 +230,10 @@ class UnggahSurveiController extends Controller
 
     public function foto(int $id)
     {
-        $f = DB::selectOne('SELECT f.path, f.nama_asli, u.surveyor_kode FROM survei.unggahan_foto f JOIN survei.unggahan u ON u.id = f.unggahan_id WHERE f.id = ?', [$id]);
+        $f = DB::selectOne('SELECT f.path, f.nama_asli, u.surveyor_kode, k.kode_kab FROM survei.unggahan_foto f
+            JOIN survei.unggahan u ON u.id = f.unggahan_id JOIN survei.klaster k ON k.id_klaster = u.id_klaster WHERE f.id = ?', [$id]);
         abort_if(! $f, 404);
-        $this->pastikanBoleh($f->surveyor_kode);
+        $this->pastikanBoleh($f->surveyor_kode, $f->kode_kab);
         abort_if(! Storage::disk('local')->exists($f->path), 404);
 
         return Storage::disk('local')->response($f->path, $f->nama_asli, ['Content-Disposition' => 'inline']);
@@ -227,11 +241,7 @@ class UnggahSurveiController extends Controller
 
     public function hapus(int $id)
     {
-        $p = Auth::user();
         $u = $this->ambilBoleh($id);
-        if ($u->surveyor_kode !== $p->surveyor_kode) {
-            abort(403);
-        }
         if ($u->status === 'diterima') {
             return back()->withErrors(['status' => 'Unggahan yang sudah diterima tidak dapat dihapus. Hubungi admin bila ada kesalahan.']);
         }
@@ -271,20 +281,31 @@ class UnggahSurveiController extends Controller
 
     private function ambilBoleh(int $id): object
     {
-        $u = DB::selectOne('SELECT id, surveyor_kode, path, nama_asli, status FROM survei.unggahan WHERE id = ?', [$id]);
+        $u = DB::selectOne('SELECT u.id, u.surveyor_kode, u.path, u.nama_asli, u.status, k.kode_kab
+            FROM survei.unggahan u JOIN survei.klaster k ON k.id_klaster = u.id_klaster WHERE u.id = ?', [$id]);
         abort_if(! $u, 404);
-        $this->pastikanBoleh($u->surveyor_kode);
+        $this->pastikanBoleh($u->surveyor_kode, $u->kode_kab);
 
         return $u;
     }
 
     /** Admin boleh semua; surveyor hanya unggahan miliknya. */
-    private function pastikanBoleh(string $surveyorKode): void
+    private function pastikanBoleh(?string $surveyorKode, string $kodeKab): void
     {
-        $p = Auth::user();
-        if ($p->peran !== 'admin' && $p->surveyor_kode !== $surveyorKode) {
+        if (Auth::user()->peran !== 'admin' && ! $this->milikSaya($surveyorKode, $kodeKab)) {
             abort(403, 'Anda tidak memiliki hak untuk membuka berkas ini.');
         }
+    }
+
+    /** Akun kab/kota: seluruh isi kab/kotanya. Akun berkode surveyor: penugasannya sendiri. */
+    private function milikSaya(?string $surveyorKode, string $kodeKab): bool
+    {
+        $p = Auth::user();
+        if ($p->kode_kab) {
+            return $kodeKab === $p->kode_kab;
+        }
+
+        return $p->surveyor_kode !== null && $surveyorKode === $p->surveyor_kode;
     }
 
     /** Nama berkas di disk: acak, dengan ekstensi dari daftar putih (bukan dari nama asli mentah). */

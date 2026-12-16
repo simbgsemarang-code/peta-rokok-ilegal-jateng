@@ -129,21 +129,24 @@ class PengaturanController extends Controller
         if ($d['peran'] === 'operator' && empty($d['kode_kab'])) {
             return back()->withInput()->withErrors(['kode_kab' => 'Operator wajib dikaitkan dengan satu kab/kota.']);
         }
-        if ($d['peran'] === 'surveyor' && empty($d['surveyor_kode'])) {
-            return back()->withInput()->withErrors(['surveyor_kode' => 'Surveyor wajib dikaitkan dengan satu kode surveyor.']);
+        if ($d['peran'] === 'surveyor' && empty($d['kode_kab']) && empty($d['surveyor_kode'])) {
+            return back()->withInput()->withErrors(['kode_kab' => 'Surveyor wajib dikaitkan dengan satu kab/kota atau satu kode surveyor.']);
+        }
+        if ($d['peran'] === 'surveyor' && ! empty($d['kode_kab']) && DB::selectOne("SELECT 1 AS ada FROM app.pengguna WHERE peran = 'surveyor' AND kode_kab = ?", [$d['kode_kab']])) {
+            return back()->withInput()->withErrors(['kode_kab' => 'Kab/kota itu sudah punya akun surveyor. Ganti sandinya di daftar akun.']);
         }
         Audit::jalankan(fn () => DB::table('app.pengguna')->insert([
             'nama' => $d['nama'], 'email' => $d['email'], 'kata_sandi_hash' => Hash::make($d['sandi']),
-            'peran' => $d['peran'], 'kode_kab' => $d['peran'] === 'operator' ? $d['kode_kab'] : null,
-            'surveyor_kode' => $d['peran'] === 'surveyor' ? $d['surveyor_kode'] : null,
+            'peran' => $d['peran'], 'kode_kab' => in_array($d['peran'], ['operator', 'surveyor'], true) ? ($d['kode_kab'] ?? null) : null,
+            'surveyor_kode' => $d['peran'] === 'surveyor' ? ($d['surveyor_kode'] ?? null) : null,
         ]));
 
         return redirect()->route('pengaturan', ['tab' => 'pengguna'])->with('info', 'Pengguna ditambahkan.');
     }
 
     /**
-     * Buat akun untuk semua surveyor yang belum punya akun (dan, bila diminta, setel ulang sandi akun yang ada),
-     * lalu unduh daftar kredensial. Sandi disimpan hanya sebagai hash, jadi sandi awal hanya ada di berkas
+     * Buat akun surveyor untuk semua kab/kota yang belum punya akun (dan, bila diminta, setel ulang sandi akun
+     * yang ada), lalu unduh daftarnya. Sandi disimpan hanya sebagai hash, jadi sandi awal hanya ada di berkas
      * unduhan ini dan tidak dapat ditampilkan lagi.
      */
     public function kredensialSurveyor(Request $request)
@@ -153,54 +156,50 @@ class PengaturanController extends Controller
             'setel_ulang' => ['nullable', 'boolean'],
         ]);
         $setelUlang = (bool) ($d['setel_ulang'] ?? false);
-        $huruf = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // tanpa karakter yang mirip (l, I, 1, O, 0)
+        $huruf = 'abcdefghjkmnpqrstuvwxyz23456789';   // huruf kecil tanpa karakter mirip, mudah diketik di ponsel
 
-        $surveyor = DB::select('SELECT kode, nama FROM survei.surveyor ORDER BY kode');
+        $kabkota = DB::select('SELECT kode, nama FROM ref.kabkota ORDER BY kode');
         $klaster = [];
-        foreach (DB::select('SELECT surveyor_kode, id_klaster FROM survei.klaster WHERE surveyor_kode IS NOT NULL ORDER BY id_klaster') as $k) {
-            $klaster[$k->surveyor_kode][] = $k->id_klaster;
+        foreach (DB::select('SELECT kode_kab, id_klaster FROM survei.klaster ORDER BY kode_kab, nomor') as $k) {
+            $klaster[$k->kode_kab][] = $k->id_klaster;
         }
 
         $baris = [];
-        Audit::jalankan(function () use ($surveyor, $klaster, $setelUlang, $huruf, &$baris) {
-            foreach ($surveyor as $s) {
-                $akun = DB::selectOne("SELECT id, email FROM app.pengguna WHERE peran = 'surveyor' AND surveyor_kode = ? ORDER BY id LIMIT 1", [$s->kode]);
+        Audit::jalankan(function () use ($kabkota, $klaster, $setelUlang, $huruf, &$baris) {
+            foreach ($kabkota as $k) {
+                $akun = DB::selectOne("SELECT id FROM app.pengguna WHERE peran = 'surveyor' AND kode_kab = ?", [$k->kode]);
                 if ($akun && ! $setelUlang) {
                     continue;   // sandinya tidak dapat dibaca ulang; ikutkan hanya bila disetel ulang
                 }
                 $sandi = '';
-                for ($i = 0; $i < 12; $i++) {
+                for ($i = 0; $i < 10; $i++) {
                     $sandi .= $huruf[random_int(0, strlen($huruf) - 1)];
                 }
                 if ($akun) {
                     DB::update('UPDATE app.pengguna SET kata_sandi_hash = ?, aktif = true WHERE id = ?', [Hash::make($sandi), $akun->id]);
-                    $email = $akun->email;
                 } else {
-                    $email = strtolower($s->kode).'@surveyor.sipadi-jateng.my.id';
                     DB::table('app.pengguna')->insert([
-                        'nama' => $s->nama ?: 'Surveyor '.$s->kode, 'email' => $email, 'kata_sandi_hash' => Hash::make($sandi),
-                        'peran' => 'surveyor', 'surveyor_kode' => $s->kode,
+                        'nama' => 'Surveyor '.$k->nama,
+                        'email' => 'kab'.str_replace('.', '', $k->kode).'@surveyor.sipadi-jateng.my.id',   // hanya pengenal; masuk lewat nama kab/kota
+                        'kata_sandi_hash' => Hash::make($sandi), 'peran' => 'surveyor', 'kode_kab' => $k->kode,
                     ]);
                 }
-                $baris[] = [
-                    'kode' => $s->kode, 'nama' => $s->nama ?: '', 'email' => $email, 'sandi' => $sandi,
-                    'klaster' => implode(' ', $klaster[$s->kode] ?? []),
-                ];
+                $baris[] = ['kab' => $k->nama, 'sandi' => $sandi, 'klaster' => implode(' ', $klaster[$k->kode] ?? [])];
             }
         });
 
         if (! $baris) {
-            return back()->with('info', 'Semua surveyor sudah punya akun. Centang "Setel ulang sandi" bila ingin membuat sandi awal baru dan mengunduhnya.');
+            return back()->with('info', 'Semua kab/kota sudah punya akun. Centang "Setel ulang sandi" bila ingin membuat sandi baru dan mengunduhnya.');
         }
 
-        $url = url('/masuk');
-        $nama = 'akun-surveyor-'.date('Ymd-His');
+        $url = route('masuk.surveyor');
+        $nama = 'akun-surveyor-kabkota-'.date('Ymd-His');
         if ($d['format'] === 'txt') {
             $isi = '';
             foreach ($baris as $b) {
-                $isi .= "SIPATRI - Akun Surveyor {$b['kode']}".($b['nama'] !== '' ? " ({$b['nama']})" : '')."\n"
-                    ."Alamat : {$url}\nEmail  : {$b['email']}\nSandi  : {$b['sandi']}\n"
-                    .($b['klaster'] !== '' ? "Klaster: {$b['klaster']}\n" : '')
+                $isi .= "SIPATRI - Akun Surveyor {$b['kab']}\n"
+                    ."Alamat   : {$url}\nPilih    : {$b['kab']}\nSandi    : {$b['sandi']}\n"
+                    .($b['klaster'] !== '' ? "Klaster  : {$b['klaster']}\n" : '')
                     ."Rahasia, jangan dibagikan ke orang lain.\n\n----------------------------------------\n\n";
             }
 
@@ -209,10 +208,9 @@ class PengaturanController extends Controller
 
         $f = fopen('php://temp', 'r+');
         fwrite($f, "\xEF\xBB\xBF");   // BOM agar Excel membaca UTF-8
-        fputcsv($f, ['Kode', 'Nama', 'Email (untuk masuk)', 'Sandi awal', 'Klaster', 'Alamat masuk']);
+        fputcsv($f, ['Kabupaten/Kota', 'Sandi awal', 'Klaster', 'Alamat masuk']);
         foreach ($baris as $b) {
-            $nm = preg_match('/^[=+\-@\t\r]/', $b['nama']) ? "'".$b['nama'] : $b['nama'];   // cegah rumus di Excel
-            fputcsv($f, [$b['kode'], $nm, $b['email'], $b['sandi'], $b['klaster'], $url]);
+            fputcsv($f, [$b['kab'], $b['sandi'], $b['klaster'], $url]);
         }
         rewind($f);
         $isi = stream_get_contents($f);

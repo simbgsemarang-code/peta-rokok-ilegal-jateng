@@ -23,6 +23,9 @@ class Pengguna extends Authenticatable
         return ['aktif' => 'boolean'];
     }
 
+    // Dipakai Laravel saat menyimpan ulang hash sandi ketika masuk (rehash); tanpa ini ia menulis ke kolom "password".
+    protected $authPasswordName = 'kata_sandi_hash';
+
     public function getAuthPassword(): string
     {
         return $this->kata_sandi_hash;

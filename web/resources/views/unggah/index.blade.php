@@ -24,6 +24,8 @@
 <div class="card">
   <form method="get" action="{{ route('unggah') }}">
     <div class="baris" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr)) auto;align-items:end">
+      <div><label for="f_kab">Kabupaten/Kota</label>
+        <select id="f_kab" name="kab"><option value="">Semua</option>@foreach($kabkota as $k)<option value="{{ $k->kode }}" @selected($filter['kab'] === $k->kode)>{{ $k->nama }}</option>@endforeach</select></div>
       <div><label for="f_surveyor">Surveyor</label>
         <select id="f_surveyor" name="surveyor"><option value="">Semua</option>@foreach($surveyor as $s)<option value="{{ $s->kode }}" @selected($filter['surveyor'] === $s->kode)>{{ $s->kode }}{{ $s->nama ? ' · '.$s->nama : '' }}</option>@endforeach</select></div>
       <div><label for="f_jenis">Instrumen</label>
@@ -45,7 +47,7 @@
       @foreach($unggahan as $u)
       <tr>
         <td>{{ $u->id }}</td>
-        <td>{{ $u->surveyor_kode }}<br><small>{{ $u->nama_surveyor }}</small></td>
+        <td>{{ $u->pengunggah }}@if($u->surveyor_kode)<br><small>{{ $u->surveyor_kode }}{{ $u->nama_surveyor ? ' · '.$u->nama_surveyor : '' }}</small>@endif</td>
         <td>{{ $u->id_klaster }}<br><small>{{ $u->kab }}</small></td>
         <td>{{ $jenis[$u->jenis] }}</td>
         <td>{{ $u->kode_responden }}</td>
@@ -79,7 +81,7 @@
 <div class="kepala">
   <div>
     <h1>Unggah hasil survei</h1>
-    <p>Surveyor {{ $namaSurveyor?->kode }}@if($namaSurveyor?->nama) · {{ $namaSurveyor->nama }}@endif. Kirim berkas instrumen yang sudah diisi beserta foto bukti.</p>
+    <p>Surveyor {{ $namaKab ?: $namaSurveyor?->kode }}@if(! $namaKab && $namaSurveyor?->nama) · {{ $namaSurveyor->nama }}@endif. Kirim berkas instrumen yang sudah diisi beserta foto bukti.</p>
   </div>
 </div>
 
@@ -87,8 +89,9 @@
   <b>Aturan foto bukti.</b> Foto hanya bila aman dan diizinkan. Foto produk, etalase, papan nama, atau lokasi outlet. <b>Jangan memotret wajah</b>, kartu identitas, atau data pribadi responden maupun pemasok, dan jangan membeli, menyentuh, atau mengambil produk.
 </div>
 
+@php $contoh = $klaster[0]->id_klaster ?? '3317-1'; @endphp
 @if(empty($klaster))
-  <div class="notif bad">Belum ada klaster yang ditugaskan kepada kode surveyor Anda. Hubungi admin.</div>
+  <div class="notif bad">Belum ada klaster untuk akun Anda. Hubungi admin.</div>
 @else
 <div class="card tabel">
   <h2>Klaster penugasan Anda</h2>
@@ -124,8 +127,8 @@
           @foreach($jenis as $kode => $label)<option value="{{ $kode }}" @selected(old('jenis') === $kode)>{{ $label }}</option>@endforeach
         </select></div>
       <div><label for="kode_responden">Kode outlet / nomor responden</label>
-        <input id="kode_responden" type="text" name="kode_responden" value="{{ old('kode_responden') }}" maxlength="30" required placeholder="mis. 3317-1-01 atau 3317-1-K3">
-        <div class="help">Observasi dan pedagang: kode outlet (klaster-nomor, mis. 3317-1-01). Konsumen: klaster-K-nomor responden (mis. 3317-1-K3 = responden ke-3 di klaster 3317-1).</div></div>
+        <input id="kode_responden" type="text" name="kode_responden" value="{{ old('kode_responden') }}" maxlength="30" required placeholder="mis. {{ $contoh }}-01 atau {{ $contoh }}-K3">
+        <div class="help">Observasi dan pedagang: kode outlet (klaster-nomor, mis. {{ $contoh }}-01). Konsumen: klaster-K-nomor responden (mis. {{ $contoh }}-K3 = responden ke-3 di klaster {{ $contoh }}).</div></div>
       <div><label for="tanggal_survei">Tanggal survei</label>
         <input id="tanggal_survei" type="date" name="tanggal_survei" value="{{ old('tanggal_survei', now()->toDateString()) }}" min="2026-01-01" max="{{ now()->toDateString() }}" required></div>
     </div>

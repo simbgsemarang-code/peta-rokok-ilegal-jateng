@@ -29,6 +29,8 @@ Route::middleware('throttle:60,1')->group(function () {
 Route::middleware('guest')->group(function () {
     Route::get('/masuk', [AuthController::class, 'form'])->name('login');
     Route::post('/masuk', [AuthController::class, 'masuk'])->name('masuk');
+    Route::get('/masuk-surveyor', [AuthController::class, 'formSurveyor'])->name('masuk.surveyor');
+    Route::post('/masuk-surveyor', [AuthController::class, 'masukSurveyor'])->name('masuk.surveyor.kirim');
 });
 
 // ---- Aplikasi (perlu login) ----
