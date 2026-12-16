@@ -145,7 +145,7 @@ Perubahan struktur basis data (berkas `db/*.sql` baru) tidak otomatis dijalankan
 | Halaman 502 | `systemctl status php8.3-fpm`; versi PHP bisa berbeda, lihat `ls /run/php` |
 | 500 setelah login | `storage/logs/laravel.log`; pastikan `storage` dan `bootstrap/cache` milik `www-data` |
 | Peta kosong / galat "PostGIS" | `sudo -u postgres psql -d peta_rokok_ilegal -c "SELECT postgis_version()"` |
-| Unggah Excel gagal | batas 40 MB di nginx dan `/etc/php/*/fpm/conf.d/90-peta.ini`; `systemctl restart php8.3-fpm` |
+| Unggah Excel gagal | batas 70 MB di nginx dan `/etc/php/*/fpm/conf.d/90-peta.ini`; `systemctl restart php8.3-fpm` |
 | Sertifikat gagal | DNS belum mengarah ke VPS, atau port 80 tertutup |
 
 ## 11. Perlindungan SSH (fail2ban)

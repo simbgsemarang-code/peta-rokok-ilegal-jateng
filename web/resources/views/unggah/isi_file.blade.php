@@ -11,7 +11,7 @@
 <div class="card">
   <form id="form-file" method="post" action="{{ $paket ? route('unggah.ubah', $paket) : route('unggah.simpan') }}" enctype="multipart/form-data">
     @csrf
-    <p class="muted" style="margin-top:0">Berkas .docx, .doc, .pdf, .xlsx, atau .xls, maksimal 8 MB per berkas. {{ $paket ? 'Pilih hanya pada instrumen yang mau diganti atau diisi; yang lain tetap.' : 'Isi satu, dua, atau ketiganya.' }}</p>
+    <p class="muted" style="margin-top:0">Berkas .docx, .doc, .pdf, .xlsx, atau .xls, maksimal 20 MB per berkas. {{ $paket ? 'Pilih hanya pada instrumen yang mau diganti atau diisi; yang lain tetap.' : 'Isi satu, dua, atau ketiganya.' }}</p>
     @foreach($jenis as $kode => $label)
     @php $r = $lama[$kode] ?? null; @endphp
     <div style="margin-bottom:12px">
@@ -45,7 +45,7 @@
   form.addEventListener('submit', function (e) {
     var berkas = terpilih(), galat = '';
     if (!berkas.length) galat = 'Pilih berkas untuk minimal satu instrumen.';
-    berkas.forEach(function (f) { if (!galat && f.size > 8 * 1048576) galat = 'Berkas "' + f.name + '" melebihi 8 MB.'; });
+    berkas.forEach(function (f) { if (!galat && f.size > 20 * 1048576) galat = 'Berkas "' + f.name + '" melebihi 20 MB.'; });
     if (galat) { e.preventDefault(); alert(galat); return; }
     tombol.disabled = true;
     document.getElementById('status-simpan').textContent = 'Mengunggah… jangan tutup halaman ini.';

@@ -47,7 +47,7 @@ fi
 info "3/8 Pengaturan PHP-FPM (unggah Excel sampai 40 MB, impor butuh memori dan waktu)"
 cat > "/etc/php/$PHPV/fpm/conf.d/90-peta.ini" <<'INI'
 upload_max_filesize = 40M
-post_max_size = 40M
+post_max_size = 70M
 memory_limit = 1024M
 max_execution_time = 300
 expose_php = Off

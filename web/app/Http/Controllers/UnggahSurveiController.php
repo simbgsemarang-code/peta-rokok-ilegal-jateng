@@ -184,12 +184,12 @@ class UnggahSurveiController extends Controller
     {
         $request->validate([
             'berkas' => ['required', 'array:'.implode(',', array_keys(self::JENIS))],
-            'berkas.*' => ['file', 'mimes:docx,doc,pdf,xlsx,xls', 'max:8192'],
+            'berkas.*' => ['file', 'mimes:docx,doc,pdf,xlsx,xls', 'max:20480'],
         ], [
             'berkas.required' => 'Pilih berkas untuk minimal satu instrumen.',
             'berkas.array' => 'Instrumen tidak dikenal.',
             'berkas.*.mimes' => 'Berkas instrumen harus berformat .docx, .doc, .pdf, .xlsx, atau .xls.',
-            'berkas.*.max' => 'Ukuran tiap berkas instrumen maksimal 8 MB.',
+            'berkas.*.max' => 'Ukuran tiap berkas instrumen maksimal 20 MB.',
             'berkas.*.uploaded' => 'Salah satu berkas gagal diunggah. Ukurannya mungkin melebihi batas server.',
         ]);
 
@@ -259,7 +259,7 @@ class UnggahSurveiController extends Controller
             'lembar.required' => 'Pilih berkas untuk setiap lembar.',
             'lembar.*.mimes' => 'Setiap lembar harus berupa foto JPG, PNG, WebP, atau PDF.',
             'lembar.*.max' => 'Setiap lembar maksimal 5 MB.',
-            'lembar.*.uploaded' => 'Salah satu lembar gagal diunggah. Ukuran total kiriman mungkin melebihi batas server (40 MB).',
+            'lembar.*.uploaded' => 'Salah satu lembar gagal diunggah. Ukuran total kiriman mungkin melebihi batas server.',
         ]);
 
         $jumlah = self::LEMBAR[$data['jenis']];
@@ -324,7 +324,7 @@ class UnggahSurveiController extends Controller
             'lembar.required' => 'Pilih berkas pengganti untuk minimal satu lembar.',
             'lembar.*.mimes' => 'Setiap lembar harus berupa foto JPG, PNG, WebP, atau PDF.',
             'lembar.*.max' => 'Setiap lembar maksimal 5 MB.',
-            'lembar.*.uploaded' => 'Salah satu lembar gagal diunggah. Ukuran total kiriman mungkin melebihi batas server (40 MB).',
+            'lembar.*.uploaded' => 'Salah satu lembar gagal diunggah. Ukuran total kiriman mungkin melebihi batas server.',
         ]);
         $kiriman = $request->file('lembar');
         ksort($kiriman);

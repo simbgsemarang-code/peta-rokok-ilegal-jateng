@@ -90,6 +90,25 @@ if [[ -f "$APP_DIR/db/12_instrumen_per_lembar.sql" ]]; then
   fi
 fi
 
+info "1j/5 Batas unggah 70 MB: tiga berkas instrumen @20 MB (idempotent)"
+for f in /etc/php/*/fpm/conf.d/90-peta.ini; do
+  if [[ -f "$f" ]]; then sed -i -E 's/^post_max_size = .*/post_max_size = 70M/' "$f"; fi
+done
+NGX=/etc/nginx/sites-available/peta-rokok
+if [[ -f "$NGX" ]]; then
+  cp -p "$NGX" /root/peta-rokok.nginx.sebelum
+  sed -i -E 's/client_max_body_size [0-9]+M;/client_max_body_size 70M;/' "$NGX"
+  if nginx -t >/dev/null 2>&1; then
+    systemctl reload nginx
+    echo "  batas unggah: $(grep -ho 'client_max_body_size [0-9]*M' "$NGX" | head -1), $(grep -h '^post_max_size' /etc/php/*/fpm/conf.d/90-peta.ini | head -1)"
+  else
+    cp -p /root/peta-rokok.nginx.sebelum "$NGX"
+    echo "  PERINGATAN: konfigurasi nginx tidak lolos uji; dikembalikan seperti semula." >&2
+  fi
+else
+  echo "  PERINGATAN: $NGX tidak ada; atur client_max_body_size 70M secara manual." >&2
+fi
+
 info "2/5 Izin berkas"
 chown -R www-data:www-data storage bootstrap/cache
 chown root:www-data .env
