@@ -48,9 +48,9 @@
       <tr>
         <td>{{ $u->id }}</td>
         <td>{{ $u->pengunggah }}@if($u->surveyor_kode)<br><small>{{ $u->surveyor_kode }}{{ $u->nama_surveyor ? ' · '.$u->nama_surveyor : '' }}</small>@endif</td>
-        <td>{{ $u->id_klaster }}<br><small>{{ $u->kab }}</small></td>
+        <td>{{ $u->id_klaster ?? '–' }}<br><small>{{ $u->kab }}</small></td>
         <td>{{ $jenis[$u->jenis] }}@if($u->lembar)<br><small>lembar {{ $u->lembar }} dari {{ $jumlahLembar[$u->jenis] }}</small>@endif</td>
-        <td>{{ $u->kode_responden }}</td>
+        <td>{{ $u->kode_responden ?? '–' }}</td>
         <td>{{ Format::hari($u->tanggal_survei) }}<br><small>diunggah {{ Format::tanggal($u->diunggah_pada) }}</small></td>
         <td>
           <a href="{{ route('unggah.berkas', $u->id) }}">{{ $u->nama_asli }}</a> <small>({{ Format::ukuran($u->ukuran) }})</small><br>
@@ -81,7 +81,7 @@
 <div class="kepala">
   <div>
     <h1>{{ $mode === 'lembar' ? 'Unggah per lembar' : 'Unggah per file' }}</h1>
-    <p>Surveyor {{ $namaKab ?: $namaSurveyor?->kode }}@if(! $namaKab && $namaSurveyor?->nama) · {{ $namaSurveyor->nama }}@endif. {{ $mode === 'lembar' ? 'Foto atau pindai tiap lembar instrumen yang sudah diisi. Boleh dikirim sebagian dulu.' : 'Kirim berkas instrumen yang sudah diisi beserta foto bukti.' }}</p>
+    <p>Surveyor {{ $namaKab ?: $namaSurveyor?->kode }}@if(! $namaKab && $namaSurveyor?->nama) · {{ $namaSurveyor->nama }}@endif. {{ $mode === 'lembar' ? 'Foto atau pindai instrumen yang sudah diisi, lalu unggah semua lembarnya sekaligus.' : 'Kirim berkas instrumen yang sudah diisi beserta foto bukti.' }}</p>
   </div>
 </div>
 
@@ -92,6 +92,8 @@
 @php $contoh = $klaster[0]->id_klaster ?? '3317-1'; @endphp
 @if(empty($klaster))
   <div class="notif bad">Belum ada klaster untuk akun Anda. Hubungi admin.</div>
+@elseif($mode === 'lembar')
+  @include('unggah.lembar')
 @else
 <div class="card tabel">
   <h2>Klaster penugasan Anda</h2>
@@ -112,9 +114,6 @@
 </div>
 
 @include('unggah.kecilkan')
-@if($mode === 'lembar')
-  @include('unggah.lembar')
-@else
 <div class="card">
   <h2>Unggah berkas baru</h2>
   <form id="form-unggah" method="post" action="{{ route('unggah.simpan') }}" enctype="multipart/form-data">
@@ -150,8 +149,8 @@
   </form>
 </div>
 @endif
-@endif
 
+@if($mode === 'file')
 <div class="card tabel">
   <h2>Riwayat unggahan Anda</h2>
   @if(empty($unggahan))
@@ -187,6 +186,7 @@
   <p class="muted">Bila status "perlu perbaikan", perbaiki berkasnya lalu unggah ulang, kemudian hapus unggahan lama.</p>
   @endif
 </div>
+@endif
 @endif
 @endsection
 

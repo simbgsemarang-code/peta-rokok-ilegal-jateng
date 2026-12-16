@@ -12,6 +12,7 @@ Status: **sudah diuji pada PostgreSQL 17 + PostGIS 3.5.2 (Docker), 25 November 2
 | `09_akun_kabkota.sql` | Migrasi untuk akun surveyor per kabupaten/kota (masuk di `/masuk-surveyor`): akun surveyor boleh terikat ke `kode_kab` (satu akun per kab/kota) dan `survei.unggahan.surveyor_kode` boleh kosong. Idempotent; dijalankan otomatis oleh `deploy/terapkan-arsip.sh` |
 | `10_wajib_ganti_sandi.sql` | Kolom `app.pengguna.wajib_ganti_sandi`: penanda akun yang masih memakai sandi awal (ditampilkan di daftar pengguna, tidak memaksa ganti sandi). Idempotent; dijalankan otomatis oleh `deploy/terapkan-arsip.sh` |
 | `11_unggahan_lembar.sql` | Kolom `survei.unggahan.lembar` untuk menu Unggah per lembar (satu baris per lembar instrumen; kosong = berkas utuh). Idempotent; dijalankan otomatis oleh `deploy/terapkan-arsip.sh` |
+| `12_instrumen_per_lembar.sql` | Kolom `paket` dan `kode_kab` pada `survei.unggahan` untuk Upload Instrumen per Lembar (tanpa klaster/kode/tanggal). Idempotent; dijalankan otomatis oleh `deploy/terapkan-arsip.sh` |
 | `02_data_referensi.sql` | Data awal: 35 kab/kota, 576 kecamatan, 8.563 desa/kelurahan, 12 surveyor, 98 klaster hasil undian, merek, bobot skor, batas kab/kota sementara |
 | `03_uji_fungsi.sql` | Skrip uji fungsi; hanya untuk basis data uji karena menambah data contoh |
 | `04_batas_turunan.sql` | Menyusun batas desa/kelurahan dari cincin poligon mentah, lalu menurunkan batas kecamatan dan kab/kota (menggantikan batas sementara). Dijalankan setelah `buat_batas_desa.php` |

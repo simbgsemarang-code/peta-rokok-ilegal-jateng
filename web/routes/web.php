@@ -55,12 +55,17 @@ Route::middleware(['auth', 'aktif', 'sandi'])->group(function () {
     Route::middleware('peran:surveyor,admin')->group(function () {
         Route::get('/unggah', [UnggahSurveiController::class, 'index'])->name('unggah');
         Route::get('/unggah/{id}/berkas', [UnggahSurveiController::class, 'berkas'])->whereNumber('id')->name('unggah.berkas');
+        Route::get('/unggah/{id}/lihat', [UnggahSurveiController::class, 'lihat'])->whereNumber('id')->name('unggah.lihat');
         Route::get('/unggah/foto/{id}', [UnggahSurveiController::class, 'foto'])->whereNumber('id')->name('unggah.foto');
     });
     Route::middleware('peran:surveyor')->group(function () {
         Route::post('/unggah', [UnggahSurveiController::class, 'simpan'])->name('unggah.simpan');
         Route::get('/unggah-lembar', [UnggahSurveiController::class, 'index'])->name('unggah.lembar');
+        Route::get('/unggah-lembar/tambah', [UnggahSurveiController::class, 'tambahLembar'])->name('unggah.lembar.tambah');
         Route::post('/unggah-lembar', [UnggahSurveiController::class, 'simpanLembar'])->name('unggah.lembar.simpan');
+        Route::get('/unggah-lembar/{paket}/edit', [UnggahSurveiController::class, 'editPaket'])->whereUuid('paket')->name('unggah.lembar.edit');
+        Route::post('/unggah-lembar/{paket}', [UnggahSurveiController::class, 'ubahPaket'])->whereUuid('paket')->name('unggah.lembar.ubah');
+        Route::post('/unggah-lembar/{paket}/hapus', [UnggahSurveiController::class, 'hapusPaket'])->whereUuid('paket')->name('unggah.lembar.hapus');
         Route::post('/unggah/{id}/hapus', [UnggahSurveiController::class, 'hapus'])->whereNumber('id')->name('unggah.hapus');
     });
 

@@ -81,6 +81,15 @@ if [[ -f "$APP_DIR/db/11_unggahan_lembar.sql" ]]; then
   fi
 fi
 
+info "1i/5 Basis data: instrumen per lembar (idempotent)"
+if [[ -f "$APP_DIR/db/12_instrumen_per_lembar.sql" ]]; then
+  if sudo -u postgres psql -d peta_rokok_ilegal -v ON_ERROR_STOP=1 -q -f "$APP_DIR/db/12_instrumen_per_lembar.sql" >/dev/null 2>&1; then
+    echo "  instrumen per lembar siap"
+  else
+    echo "  PERINGATAN: db/12_instrumen_per_lembar.sql gagal dijalankan; menu Unggah per lembar belum dapat dipakai." >&2
+  fi
+fi
+
 info "2/5 Izin berkas"
 chown -R www-data:www-data storage bootstrap/cache
 chown root:www-data .env
