@@ -103,7 +103,7 @@ class AuthController extends Controller
         return view('ganti_sandi');
     }
 
-    /** Ganti sandi sendiri. Wajib dilalui akun yang masih memakai sandi awal. */
+    /** Ganti sandi sendiri (menu Ganti sandi). Menghapus tanda "masih sandi awal". */
     public function simpanSandi(Request $request)
     {
         $data = $request->validate([

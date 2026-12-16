@@ -150,7 +150,7 @@ class PengaturanController extends Controller
      * Buat akun surveyor untuk semua kab/kota yang belum punya akun (dan, bila diminta, setel ulang sandi akun
      * yang ada), lalu unduh daftarnya. Sandi disimpan hanya sebagai hash, jadi sandi awal hanya ada di berkas
      * unduhan ini dan tidak dapat ditampilkan lagi.
-     * Pilihan "sama": admin mengisi satu sandi awal untuk semua, yang wajib diganti surveyor saat pertama masuk.
+     * Pilihan "sama": admin mengisi satu sandi awal untuk semua; surveyor dapat menggantinya lewat menu Ganti sandi.
      */
     public function kredensialSurveyor(Request $request)
     {
@@ -202,7 +202,7 @@ class PengaturanController extends Controller
         }
 
         if ($sama !== null) {
-            return back()->with('info', count($baris).' akun surveyor kab/kota siap dengan sandi awal yang Anda isi. Tiap surveyor wajib menggantinya saat pertama masuk.');
+            return back()->with('info', count($baris).' akun surveyor kab/kota siap dengan sandi awal yang Anda isi.');
         }
 
         $url = route('masuk.surveyor');
@@ -248,7 +248,7 @@ class PengaturanController extends Controller
             if (empty($d['sandi'])) {
                 return back()->withErrors(['sandi' => 'Isi kata sandi baru (minimal 10 karakter).']);
             }
-            // Sandi surveyor yang disetel admin bersifat sementara: pemiliknya wajib menggantinya
+            // Sandi surveyor yang disetel admin ditandai sebagai sandi awal sampai diganti pemiliknya
             $sendiri = $id === (int) Auth::id();
             $wajib = ! $sendiri && $sasaran->peran === 'surveyor' ? 'true' : 'false';
             $hash = Hash::make($d['sandi']);

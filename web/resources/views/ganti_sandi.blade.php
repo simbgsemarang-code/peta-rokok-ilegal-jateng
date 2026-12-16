@@ -12,7 +12,7 @@
   <div class="kotak">
     <h1>Ganti kata sandi</h1>
     <div style="font-weight:600;color:var(--navy);margin-top:2px">{{ auth()->user()->nama }}</div>
-    <p>@if(auth()->user()->wajib_ganti_sandi) Anda masih memakai sandi awal. Ganti dulu sebelum melanjutkan. @else Isi sandi sekarang, lalu sandi baru dua kali. @endif Sandi baru minimal 10 karakter.</p>
+    <p>Isi sandi sekarang, lalu sandi baru dua kali. Sandi baru minimal 10 karakter.</p>
     @if($errors->any())<div class="notif bad">{{ $errors->first() }}</div>@endif
     <form method="post" action="{{ route('sandi.simpan') }}">
       @csrf
@@ -31,7 +31,7 @@
       <button class="btn" type="submit" style="width:100%">Simpan kata sandi baru</button>
     </form>
     <div style="margin-top:14px;text-align:center;font-size:13px">
-      @if(! auth()->user()->wajib_ganti_sandi)<p style="margin:0 0 8px"><a href="{{ auth()->user()->halamanAwal() }}">← Batal</a></p>@endif
+      <p style="margin:0 0 8px"><a href="{{ auth()->user()->halamanAwal() }}">← Batal</a></p>
       <form method="post" action="{{ route('keluar') }}">@csrf<button class="btn kecil abu" type="submit">Keluar</button></form>
     </div>
   </div>

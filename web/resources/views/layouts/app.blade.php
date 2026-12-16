@@ -25,6 +25,8 @@
       <a href="{{ route('kerugian') }}" class="{{ request()->routeIs('kerugian*') ? 'aktif' : '' }}">Estimasi kerugian</a>
       <a href="{{ route('rekomendasi') }}" class="{{ request()->routeIs('rekomendasi*') ? 'aktif' : '' }}">Rekomendasi penindakan</a>
       @endif
+      <div class="grup">Akun</div>
+      <a href="{{ route('sandi') }}">Ganti sandi</a>
       <div class="grup">Situs</div>
       <a href="{{ route('beranda') }}">Beranda publik</a>
       @if($p->peran === 'admin')
@@ -39,7 +41,6 @@
       <b>{{ $p->nama }}</b>
       {{ $p->labelPeran() }}@if($p->kode_kab && $p->peran !== 'surveyor') · {{ $p->kode_kab }}@endif
       @if($p->surveyor_kode) · {{ $p->surveyor_kode }}@endif
-      <a href="{{ route('sandi') }}" style="display:block;margin:4px 0">Ganti sandi</a>
       <form method="post" action="{{ route('keluar') }}">@csrf<button class="btn kecil abu" type="submit">Keluar</button></form>
     </div>
   </aside>
