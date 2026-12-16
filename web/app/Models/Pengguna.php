@@ -20,7 +20,7 @@ class Pengguna extends Authenticatable
 
     protected function casts(): array
     {
-        return ['aktif' => 'boolean'];
+        return ['aktif' => 'boolean', 'wajib_ganti_sandi' => 'boolean'];
     }
 
     // Dipakai Laravel saat menyimpan ulang hash sandi ketika masuk (rehash); tanpa ini ia menulis ke kolom "password".

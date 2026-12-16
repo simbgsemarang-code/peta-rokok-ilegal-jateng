@@ -39,6 +39,7 @@
       <b>{{ $p->nama }}</b>
       {{ $p->labelPeran() }}@if($p->kode_kab && $p->peran !== 'surveyor') · {{ $p->kode_kab }}@endif
       @if($p->surveyor_kode) · {{ $p->surveyor_kode }}@endif
+      <a href="{{ route('sandi') }}" style="display:block;margin:4px 0">Ganti sandi</a>
       <form method="post" action="{{ route('keluar') }}">@csrf<button class="btn kecil abu" type="submit">Keluar</button></form>
     </div>
   </aside>

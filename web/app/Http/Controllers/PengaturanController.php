@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\JagaSandi;
+
 use App\Support\Audit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -47,7 +49,7 @@ class PengaturanController extends Controller
                 $data += ['tahun' => $tahun, 'nilai' => $nilai, 'kabkota' => DB::select('SELECT kode, nama FROM ref.kabkota ORDER BY kode')];
                 break;
             case 'pengguna':
-                $data['pengguna'] = DB::select('SELECT p.id, p.nama, p.email, p.peran, p.kode_kab, p.surveyor_kode, p.aktif, k.nama AS kab FROM app.pengguna p LEFT JOIN ref.kabkota k ON k.kode = p.kode_kab ORDER BY p.id');
+                $data['pengguna'] = DB::select('SELECT p.id, p.nama, p.email, p.peran, p.kode_kab, p.surveyor_kode, p.aktif, p.wajib_ganti_sandi, k.nama AS kab FROM app.pengguna p LEFT JOIN ref.kabkota k ON k.kode = p.kode_kab ORDER BY p.id');
                 $data['kabkota'] = DB::select('SELECT kode, nama FROM ref.kabkota ORDER BY kode');
                 $data['surveyor'] = DB::select('SELECT kode, nama FROM survei.surveyor ORDER BY kode');
                 break;
@@ -148,13 +150,19 @@ class PengaturanController extends Controller
      * Buat akun surveyor untuk semua kab/kota yang belum punya akun (dan, bila diminta, setel ulang sandi akun
      * yang ada), lalu unduh daftarnya. Sandi disimpan hanya sebagai hash, jadi sandi awal hanya ada di berkas
      * unduhan ini dan tidak dapat ditampilkan lagi.
+     * Pilihan "sama": admin mengisi satu sandi awal untuk semua, yang wajib diganti surveyor saat pertama masuk.
      */
     public function kredensialSurveyor(Request $request)
     {
         $d = $request->validate([
-            'format' => ['required', 'in:csv,txt'],
+            'format' => ['required', 'in:csv,txt,sama'],
             'setel_ulang' => ['nullable', 'boolean'],
+            'sandi_awal' => ['nullable', 'required_if:format,sama', 'string', 'min:10', 'max:100'],
+        ], [
+            'sandi_awal.required_if' => 'Isi sandi awal (minimal 10 karakter).',
+            'sandi_awal.min' => 'Sandi awal minimal 10 karakter.',
         ]);
+        $sama = $d['format'] === 'sama' ? $d['sandi_awal'] : null;
         $setelUlang = (bool) ($d['setel_ulang'] ?? false);
         $huruf = 'abcdefghjkmnpqrstuvwxyz23456789';   // huruf kecil tanpa karakter mirip, mudah diketik di ponsel
 
@@ -165,23 +173,24 @@ class PengaturanController extends Controller
         }
 
         $baris = [];
-        Audit::jalankan(function () use ($kabkota, $klaster, $setelUlang, $huruf, &$baris) {
+        Audit::jalankan(function () use ($kabkota, $klaster, $setelUlang, $huruf, $sama, &$baris) {
             foreach ($kabkota as $k) {
                 $akun = DB::selectOne("SELECT id FROM app.pengguna WHERE peran = 'surveyor' AND kode_kab = ?", [$k->kode]);
                 if ($akun && ! $setelUlang) {
                     continue;   // sandinya tidak dapat dibaca ulang; ikutkan hanya bila disetel ulang
                 }
-                $sandi = '';
-                for ($i = 0; $i < 10; $i++) {
+                $sandi = $sama ?? '';
+                for ($i = 0; $sama === null && $i < 10; $i++) {
                     $sandi .= $huruf[random_int(0, strlen($huruf) - 1)];
                 }
+                $wajib = $sama !== null ? 'true' : 'false';
                 if ($akun) {
-                    DB::update('UPDATE app.pengguna SET kata_sandi_hash = ?, aktif = true WHERE id = ?', [Hash::make($sandi), $akun->id]);
+                    DB::update('UPDATE app.pengguna SET kata_sandi_hash = ?, aktif = true, wajib_ganti_sandi = ? WHERE id = ?', [Hash::make($sandi), $wajib, $akun->id]);
                 } else {
                     DB::table('app.pengguna')->insert([
                         'nama' => 'Surveyor '.$k->nama,
                         'email' => 'kab'.str_replace('.', '', $k->kode).'@surveyor.sipadi-jateng.my.id',   // hanya pengenal; masuk lewat nama kab/kota
-                        'kata_sandi_hash' => Hash::make($sandi), 'peran' => 'surveyor', 'kode_kab' => $k->kode,
+                        'kata_sandi_hash' => Hash::make($sandi), 'peran' => 'surveyor', 'kode_kab' => $k->kode, 'wajib_ganti_sandi' => $wajib,
                     ]);
                 }
                 $baris[] = ['kab' => $k->nama, 'sandi' => $sandi, 'klaster' => implode(' ', $klaster[$k->kode] ?? [])];
@@ -190,6 +199,10 @@ class PengaturanController extends Controller
 
         if (! $baris) {
             return back()->with('info', 'Semua kab/kota sudah punya akun. Centang "Setel ulang sandi" bila ingin membuat sandi baru dan mengunduhnya.');
+        }
+
+        if ($sama !== null) {
+            return back()->with('info', count($baris).' akun surveyor kab/kota siap dengan sandi awal yang Anda isi. Tiap surveyor wajib menggantinya saat pertama masuk.');
         }
 
         $url = route('masuk.surveyor');
@@ -225,7 +238,8 @@ class PengaturanController extends Controller
             'aksi' => ['required', 'in:aktif,nonaktif,sandi'],
             'sandi' => ['nullable', 'string', 'min:10', 'max:100'],
         ], ['sandi.min' => 'Kata sandi minimal 10 karakter.']);
-        abort_if(! DB::selectOne('SELECT 1 AS ada FROM app.pengguna WHERE id = ?', [$id]), 404);
+        $sasaran = DB::selectOne('SELECT peran FROM app.pengguna WHERE id = ?', [$id]);
+        abort_if(! $sasaran, 404);
 
         if ($d['aksi'] === 'nonaktif' && $id === (int) Auth::id()) {
             return back()->withErrors(['aksi' => 'Anda tidak dapat menonaktifkan akun sendiri.']);
@@ -234,7 +248,15 @@ class PengaturanController extends Controller
             if (empty($d['sandi'])) {
                 return back()->withErrors(['sandi' => 'Isi kata sandi baru (minimal 10 karakter).']);
             }
-            Audit::jalankan(fn () => DB::update('UPDATE app.pengguna SET kata_sandi_hash = ? WHERE id = ?', [Hash::make($d['sandi']), $id]));
+            // Sandi surveyor yang disetel admin bersifat sementara: pemiliknya wajib menggantinya
+            $sendiri = $id === (int) Auth::id();
+            $wajib = ! $sendiri && $sasaran->peran === 'surveyor' ? 'true' : 'false';
+            $hash = Hash::make($d['sandi']);
+            Audit::jalankan(fn () => DB::update('UPDATE app.pengguna SET kata_sandi_hash = ?, wajib_ganti_sandi = ? WHERE id = ?', [$hash, $wajib, $id]));
+            if ($sendiri) {
+                Auth::user()->kata_sandi_hash = $hash;
+                JagaSandi::catat($request, Auth::user());
+            }
         } else {
             Audit::jalankan(fn () => DB::update('UPDATE app.pengguna SET aktif = ? WHERE id = ?', [$d['aksi'] === 'aktif' ? 'true' : 'false', $id]));
         }

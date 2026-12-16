@@ -63,7 +63,7 @@
       <tr>
         <td>{{ $u->nama }}</td><td>{{ $u->email }}</td>
         <td>{{ $u->peran }}@if($u->kab) · {{ $u->kab }}@endif @if($u->surveyor_kode) · {{ $u->surveyor_kode }}@endif</td>
-        <td><span class="badge {{ $u->aktif ? 'ok' : 'bad' }}">{{ $u->aktif ? 'aktif' : 'nonaktif' }}</span></td>
+        <td><span class="badge {{ $u->aktif ? 'ok' : 'bad' }}">{{ $u->aktif ? 'aktif' : 'nonaktif' }}</span>@if($u->wajib_ganti_sandi) <span class="badge warn">belum ganti sandi</span>@endif</td>
         <td class="aksi">
           @if($u->id != auth()->id())
           <form method="post" action="{{ route('pengaturan.pengguna.ubah', $u->id) }}">@csrf<input type="hidden" name="aksi" value="{{ $u->aktif ? 'nonaktif' : 'aktif' }}"><button class="btn kecil {{ $u->aktif ? 'bahaya' : 'alt' }}" type="submit">{{ $u->aktif ? 'Nonaktifkan' : 'Aktifkan' }}</button></form>
@@ -84,6 +84,14 @@
         <button class="btn" type="submit" name="format" value="txt">Unduh teks (siap salin ke WhatsApp)</button>
         <button class="btn abu" type="submit" name="format" value="csv">Unduh CSV (Excel)</button>
       </div>
+    </form>
+    <form method="post" action="{{ route('pengaturan.surveyor.kredensial') }}" style="margin-top:14px" onsubmit="if (this.setel_ulang.checked) return confirm('Semua sandi kab/kota yang sudah ada akan diganti. Lanjutkan?')">
+      @csrf
+      <label for="sandi_awal">Atau satu sandi awal yang sama untuk semua (minimal 10 karakter)</label>
+      <input id="sandi_awal" type="password" name="sandi_awal" autocomplete="new-password" minlength="10" required style="max-width:320px">
+      <label style="display:block;margin:8px 0"><input type="checkbox" name="setel_ulang" value="1"> Setel ulang juga akun yang sudah ada</label>
+      <button class="btn alt" type="submit" name="format" value="sama">Buat akun dengan sandi ini</button>
+      <p class="muted">Surveyor wajib menggantinya saat pertama masuk. Selama belum diganti, siapa pun yang tahu sandi awal bisa mengambil alih akun itu, jadi minta mereka segera masuk.</p>
     </form>
     <p class="muted" style="margin-top:8px">Kirim sandi ke surveyor tiap kab/kota lewat pesan pribadi. Di grup WhatsApp semua anggota akan melihat sandi satu sama lain.</p>
   </div>

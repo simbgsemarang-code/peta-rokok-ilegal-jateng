@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\JagaSandi;
+use App\Support\Audit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
@@ -49,6 +52,7 @@ class AuthController extends Controller
 
         RateLimiter::clear($kunci);
         $request->session()->regenerate();
+        JagaSandi::catat($request, Auth::user());
 
         return redirect()->route('unggah');
     }
@@ -86,10 +90,46 @@ class AuthController extends Controller
         RateLimiter::clear($kunci);
         $request->session()->regenerate();
 
+        JagaSandi::catat($request, Auth::user());
+
         // Surveyor selalu ke menu unggahan: alamat tujuan semula (mis. /peta) bisa terlarang baginya
         $awal = Auth::user()->halamanAwal();
 
         return Auth::user()->peran === 'surveyor' ? redirect($awal) : redirect()->intended($awal);
+    }
+
+    public function formSandi()
+    {
+        return view('ganti_sandi');
+    }
+
+    /** Ganti sandi sendiri. Wajib dilalui akun yang masih memakai sandi awal. */
+    public function simpanSandi(Request $request)
+    {
+        $data = $request->validate([
+            'sandi_lama' => ['required', 'string'],
+            'sandi' => ['required', 'string', 'min:10', 'max:100', 'confirmed', 'different:sandi_lama', 'not_in:1234567890,0123456789,9876543210'],
+        ], [
+            'sandi_lama.required' => 'Isi kata sandi sekarang.',
+            'sandi.required' => 'Isi kata sandi baru.',
+            'sandi.min' => 'Kata sandi baru minimal 10 karakter.',
+            'sandi.max' => 'Kata sandi baru maksimal 100 karakter.',
+            'sandi.confirmed' => 'Ulangan kata sandi baru tidak sama.',
+            'sandi.different' => 'Kata sandi baru harus berbeda dari yang sekarang.',
+            'sandi.not_in' => 'Kata sandi itu terlalu mudah ditebak.',
+        ]);
+        $pengguna = Auth::user();
+        if (! Hash::check($data['sandi_lama'], $pengguna->kata_sandi_hash)) {
+            return back()->withErrors(['sandi_lama' => 'Kata sandi sekarang salah.']);
+        }
+
+        $hash = Hash::make($data['sandi']);
+        Audit::jalankan(fn () => DB::update('UPDATE app.pengguna SET kata_sandi_hash = ?, wajib_ganti_sandi = false WHERE id = ?', [$hash, $pengguna->id]));
+        $pengguna->kata_sandi_hash = $hash;
+        $request->session()->regenerate();
+        JagaSandi::catat($request, $pengguna);
+
+        return redirect($pengguna->halamanAwal())->with('info', 'Kata sandi sudah diganti.');
     }
 
     public function keluar(Request $request)

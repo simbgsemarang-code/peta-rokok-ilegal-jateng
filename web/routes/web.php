@@ -34,8 +34,10 @@ Route::middleware('guest')->group(function () {
 });
 
 // ---- Aplikasi (perlu login) ----
-Route::middleware(['auth', 'aktif'])->group(function () {
+Route::middleware(['auth', 'aktif', 'sandi'])->group(function () {
     Route::post('/keluar', [AuthController::class, 'keluar'])->name('keluar');
+    Route::get('/ganti-sandi', [AuthController::class, 'formSandi'])->name('sandi');
+    Route::post('/ganti-sandi', [AuthController::class, 'simpanSandi'])->middleware('throttle:10,1')->name('sandi.simpan');
 
     // Data penindakan: tidak untuk peran surveyor (surveyor hanya membuka menu Unggah hasil survei)
     Route::middleware('peran:admin,operator,penampil')->group(function () {

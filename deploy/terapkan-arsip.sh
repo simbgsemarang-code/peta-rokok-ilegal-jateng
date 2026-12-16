@@ -63,6 +63,15 @@ if [[ -f "$APP_DIR/db/09_akun_kabkota.sql" ]]; then
   fi
 fi
 
+info "1g/5 Basis data: penanda sandi awal wajib diganti (idempotent)"
+if [[ -f "$APP_DIR/db/10_wajib_ganti_sandi.sql" ]]; then
+  if sudo -u postgres psql -d peta_rokok_ilegal -v ON_ERROR_STOP=1 -q -f "$APP_DIR/db/10_wajib_ganti_sandi.sql" >/dev/null 2>&1; then
+    echo "  kolom wajib_ganti_sandi siap"
+  else
+    echo "  PERINGATAN: db/10_wajib_ganti_sandi.sql gagal dijalankan; menu Pengaturan > Pengguna belum dapat dibuka." >&2
+  fi
+fi
+
 info "2/5 Izin berkas"
 chown -R www-data:www-data storage bootstrap/cache
 chown root:www-data .env
