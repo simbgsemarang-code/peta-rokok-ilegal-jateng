@@ -87,6 +87,10 @@ input[type=text], input[type=email], input[type=password], input[type=number], i
 textarea { min-height: 62px; resize: vertical; }
 input:focus, select:focus, textarea:focus { outline: 2px solid #8fd0c9; border-color: var(--teal); }
 .baris { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin-bottom: 12px; }
+.pilih-berkas { display: flex; gap: 8px; align-items: stretch; }
+.pilih-berkas input[type=file] { flex: 1; min-width: 0; }
+.tombol-kamera { flex: none; display: inline-flex; align-items: center; padding: 8px 12px; }
+.tombol-kamera:disabled { opacity: .45; cursor: default; }
 .help { font-size: 12px; color: var(--muted); margin-top: 3px; font-weight: 400; }
 .salah { color: var(--red); font-size: 12.5px; margin-top: 3px; }
 .btn { display: inline-block; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--teal); background: var(--teal); color: #fff; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }

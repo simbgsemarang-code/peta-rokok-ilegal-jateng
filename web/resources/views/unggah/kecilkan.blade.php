@@ -1,5 +1,6 @@
 {{-- Foto diperkecil di peramban sebelum dikirim: sisi terpanjang 2200 px (tulisan di lembar tetap terbaca), JPEG mutu 80.
      PDF, berkas kecil, dan peramban yang tidak mendukung dikirim apa adanya. --}}
+@include('unggah.kamera')
 @push('skrip')
 <script>
 (function () {
@@ -30,11 +31,12 @@
   }
 
   function keterangan(input) {
-    var el = input.parentNode.querySelector('.info-kecil');
+    var acuan = input.closest('.pilih-berkas') || input;
+    var el = acuan.parentNode.querySelector('.info-kecil');
     if (!el) {
       el = document.createElement('div');
       el.className = 'help info-kecil';
-      input.insertAdjacentElement('afterend', el);
+      acuan.insertAdjacentElement('afterend', el);
     }
     return el;
   }
