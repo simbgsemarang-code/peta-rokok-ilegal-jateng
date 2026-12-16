@@ -29,7 +29,7 @@
   </div>
   @endforeach
 
-  <button type="submit" class="btn" id="tombol-simpan" style="display:none">Simpan</button>
+  <button type="submit" class="btn" id="tombol-simpan" style="display:none">Simpan</button> <a class="btn abu" href="{{ route('unggah.lembar') }}">Batal</a>
   <span class="muted" id="status-simpan" style="margin-left:8px"></span>
   </form>
 </div>
