@@ -23,8 +23,11 @@
     if (!tautan || e.ctrlKey || e.metaKey || e.shiftKey) return;
     e.preventDefault();
     var judul = tautan.getAttribute('data-judul');
-    var el = document.createElement(tautan.getAttribute('data-pratinjau') === 'pdf' ? 'iframe' : 'img');
-    if (el.tagName === 'IFRAME') {
+    var tipe = tautan.getAttribute('data-pratinjau');
+    var el = document.createElement(tipe === 'pdf' ? 'iframe' : tipe === 'gambar' ? 'img' : 'p');
+    if (tipe === 'lain') {
+      el.textContent = 'Pratinjau tidak tersedia untuk berkas Word atau Excel. Tekan Unduh untuk membukanya.';
+    } else if (tipe === 'pdf') {
       el.title = judul;
       el.style.cssText = 'width:100%;height:64vh;border:0;background:#fff';
     } else {
@@ -32,8 +35,9 @@
       el.style.cssText = 'max-width:100%;max-height:64vh';
       el.onerror = function () { isi.textContent = 'Pratinjau tidak dapat ditampilkan. Silakan unduh berkasnya.'; };
     }
-    el.src = tautan.href;
+    if (tipe !== 'lain') el.src = tautan.href;
     isi.replaceChildren(el);
+    document.getElementById('pratinjau-tab').hidden = tipe === 'lain';
     document.getElementById('pratinjau-judul').textContent = judul;
     document.getElementById('pratinjau-tab').href = tautan.href;
     document.getElementById('pratinjau-unduh').href = tautan.getAttribute('data-unduh');
