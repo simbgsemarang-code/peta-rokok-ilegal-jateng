@@ -45,7 +45,7 @@ class Pengguna extends Authenticatable
     /** Halaman pertama sesudah masuk. Surveyor tidak punya akses ke peta penindakan. */
     public function halamanAwal(): string
     {
-        return route($this->peran === 'surveyor' ? 'unggah' : 'peta');
+        return route($this->peran === 'surveyor' ? 'unggah.lembar' : 'peta');
     }
 
     public function labelPeran(): string

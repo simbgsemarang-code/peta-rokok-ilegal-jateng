@@ -54,7 +54,7 @@ class AuthController extends Controller
         $request->session()->regenerate();
         JagaSandi::catat($request, Auth::user());
 
-        return redirect()->route('unggah');
+        return redirect(Auth::user()->halamanAwal());
     }
 
     public function masuk(Request $request)

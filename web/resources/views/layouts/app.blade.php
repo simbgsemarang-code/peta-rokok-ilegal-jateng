@@ -13,7 +13,11 @@
 @php $p = auth()->user(); @endphp
 <div class="app">
   <aside class="side">
-    <div class="brand"><b style="font-size:19px;letter-spacing:.04em">{{ config('publik.nama') }}</b><span>Peta Peredaran Rokok Ilegal<br>Jawa Tengah · Satpol PP</span></div>
+    <div class="side-atas">
+      <div class="brand"><b style="font-size:19px;letter-spacing:.04em">{{ config('publik.nama') }}</b><span>Peta Peredaran Rokok Ilegal<br>Jawa Tengah · Satpol PP</span></div>
+      <button type="button" class="tombol-menu" aria-expanded="false" aria-controls="menu-samping">Menu <span aria-hidden="true">▾</span></button>
+    </div>
+    <div class="lipat" id="menu-samping">
     <nav class="nav">
       @if($p->peran === 'surveyor')
         <div class="grup">Surveyor</div>
@@ -44,6 +48,7 @@
       @if($p->surveyor_kode) · {{ $p->surveyor_kode }}@endif
       <form method="post" action="{{ route('keluar') }}">@csrf<button class="btn kecil abu" type="submit">Keluar</button></form>
     </div>
+    </div>
   </aside>
   <main class="main @yield('kelas')">
     @if(session('info'))<div class="notif info">{{ session('info') }}</div>@endif
@@ -51,6 +56,15 @@
     @yield('isi')
   </main>
 </div>
+<script>
+// di layar sempit, menu samping dibuka-tutup lewat tombol Menu
+document.querySelector('.tombol-menu').addEventListener('click', function () {
+  var buka = this.closest('.side').classList.toggle('buka');
+  this.setAttribute('aria-expanded', buka);
+  this.lastElementChild.textContent = buka ? '▴' : '▾';
+});
+</script>
+<noscript><style>.side .lipat { display: flex !important; }</style></noscript>
 @stack('skrip')
 </body>
 </html>
