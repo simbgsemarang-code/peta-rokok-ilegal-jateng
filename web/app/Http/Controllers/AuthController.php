@@ -86,8 +86,10 @@ class AuthController extends Controller
         RateLimiter::clear($kunci);
         $request->session()->regenerate();
 
-        // Surveyor tidak punya akses ke peta penindakan; arahkan langsung ke menu unggahan
-        return redirect()->intended(route(Auth::user()->peran === 'surveyor' ? 'unggah' : 'peta'));
+        // Surveyor selalu ke menu unggahan: alamat tujuan semula (mis. /peta) bisa terlarang baginya
+        $awal = Auth::user()->halamanAwal();
+
+        return Auth::user()->peran === 'surveyor' ? redirect($awal) : redirect()->intended($awal);
     }
 
     public function keluar(Request $request)

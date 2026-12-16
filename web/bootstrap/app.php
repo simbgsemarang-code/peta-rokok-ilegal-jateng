@@ -14,6 +14,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['peran' => PeranMiddleware::class, 'aktif' => PastikanAktif::class]);
+        // Yang sudah masuk lalu membuka halaman masuk diarahkan ke aplikasi, bukan ke beranda publik
+        $middleware->redirectUsersTo(fn (\Illuminate\Http\Request $request) => $request->user()->halamanAwal());
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //
