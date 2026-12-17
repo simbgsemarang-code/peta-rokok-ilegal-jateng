@@ -23,6 +23,7 @@
         <div class="grup">Surveyor</div>
         <a href="{{ route('unggah') }}" class="{{ request()->routeIs('unggah', 'unggah.tambah', 'unggah.edit') ? 'aktif' : '' }}">Unggah per file</a>
         <a href="{{ route('unggah.lembar') }}" class="{{ request()->routeIs('unggah.lembar*') ? 'aktif' : '' }}">Unggah per lembar</a>
+        <a href="{{ route('foto') }}" class="{{ request()->routeIs('foto*') ? 'aktif' : '' }}">Foto kegiatan</a>
       @else
       <a href="{{ route('peta') }}" class="{{ request()->routeIs('peta') ? 'aktif' : '' }}">Peta penindakan</a>
       <a href="{{ route('rekap') }}" class="{{ request()->routeIs('rekap') ? 'aktif' : '' }}">Rekap penindakan</a>
@@ -37,6 +38,7 @@
       @if($p->peran === 'admin')
         <div class="grup">Admin</div>
         <a href="{{ route('unggah') }}" class="{{ request()->routeIs('unggah*') ? 'aktif' : '' }}">Hasil survei (unggahan)</a>
+        <a href="{{ route('foto') }}" class="{{ request()->routeIs('foto*') ? 'aktif' : '' }}">Foto kegiatan</a>
         <a href="{{ route('impor') }}" class="{{ request()->routeIs('impor*') ? 'aktif' : '' }}">Impor data operasi</a>
         <a href="{{ route('master') }}" class="{{ request()->routeIs('master*') ? 'aktif' : '' }}">Data master</a>
         <a href="{{ route('pengaturan') }}" class="{{ request()->routeIs('pengaturan*') ? 'aktif' : '' }}">Pengaturan</a>

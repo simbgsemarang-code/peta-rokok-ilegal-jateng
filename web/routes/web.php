@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\FotoKegiatanController;
 use App\Http\Controllers\ImporController;
 use App\Http\Controllers\KerugianController;
 use App\Http\Controllers\MasterController;
@@ -58,8 +59,21 @@ Route::middleware(['auth', 'aktif', 'sandi'])->group(function () {
         Route::get('/unggah/{id}/lihat', [UnggahSurveiController::class, 'lihat'])->whereNumber('id')->name('unggah.lihat');
         Route::get('/unggah/foto/{id}', [UnggahSurveiController::class, 'foto'])->whereNumber('id')->name('unggah.foto');
     });
+    // Foto kegiatan: surveyor mengunggah dokumentasi kab/kota-nya; admin melihat semuanya
+    Route::middleware('peran:surveyor,admin')->group(function () {
+        Route::get('/foto-kegiatan', [FotoKegiatanController::class, 'index'])->name('foto');
+        Route::get('/foto-kegiatan/{id}/lihat', [FotoKegiatanController::class, 'lihat'])->whereNumber('id')->name('foto.lihat');
+        Route::get('/foto-kegiatan/{id}/berkas', [FotoKegiatanController::class, 'berkas'])->whereNumber('id')->name('foto.berkas');
+    });
     Route::middleware('peran:surveyor')->group(function () {
-        Route::post('/unggah', [UnggahSurveiController::class, 'simpan'])->name('unggah.simpan');
+        Route::get('/foto-kegiatan/tambah', [FotoKegiatanController::class, 'tambah'])->name('foto.tambah');
+        Route::post('/foto-kegiatan', [FotoKegiatanController::class, 'simpan'])->name('foto.simpan');
+        Route::get('/foto-kegiatan/{id}/edit', [FotoKegiatanController::class, 'edit'])->whereNumber('id')->name('foto.edit');
+        Route::post('/foto-kegiatan/{id}', [FotoKegiatanController::class, 'ubah'])->whereNumber('id')->name('foto.ubah');
+        Route::post('/foto-kegiatan/{id}/hapus', [FotoKegiatanController::class, 'hapus'])->whereNumber('id')->name('foto.hapus');
+    });
+    Route::middleware('peran:surveyor')->group(function () {
+        Route::post('/unggah',[UnggahSurveiController::class, 'simpan'])->name('unggah.simpan');
         Route::get('/unggah/tambah', [UnggahSurveiController::class, 'tambah'])->name('unggah.tambah');
         Route::get('/unggah/{paket}/edit', [UnggahSurveiController::class, 'edit'])->whereUuid('paket')->name('unggah.edit');
         Route::post('/unggah/{paket}', [UnggahSurveiController::class, 'ubah'])->whereUuid('paket')->name('unggah.ubah');

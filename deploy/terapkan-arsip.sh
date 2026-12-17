@@ -90,6 +90,15 @@ if [[ -f "$APP_DIR/db/12_instrumen_per_lembar.sql" ]]; then
   fi
 fi
 
+info "1i2/5 Basis data: foto kegiatan (idempotent)"
+if [[ -f "$APP_DIR/db/13_foto_kegiatan.sql" ]]; then
+  if sudo -u postgres psql -d peta_rokok_ilegal -v ON_ERROR_STOP=1 -q -f "$APP_DIR/db/13_foto_kegiatan.sql" >/dev/null 2>&1; then
+    echo "  foto kegiatan siap"
+  else
+    echo "  PERINGATAN: db/13_foto_kegiatan.sql gagal dijalankan; menu Foto kegiatan belum dapat dipakai." >&2
+  fi
+fi
+
 info "1j/5 Batas unggah 70 MB: tiga berkas instrumen @20 MB (idempotent)"
 for f in /etc/php/*/fpm/conf.d/90-peta.ini; do
   if [[ -f "$f" ]]; then sed -i -E 's/^post_max_size = .*/post_max_size = 70M/' "$f"; fi
