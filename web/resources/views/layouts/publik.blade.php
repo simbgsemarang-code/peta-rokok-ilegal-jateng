@@ -24,7 +24,7 @@
     <a class="merek" href="{{ route('beranda') }}" aria-label="{{ $namaApp }}, beranda">
       <span class="logo"><img src="{{ asset('img/logo-jateng.png') }}" alt="Logo Provinsi Jawa Tengah"><img src="{{ asset('img/logo-satpolpp.png') }}" alt="Logo Satpol PP"></span>
       <span class="sekat" aria-hidden="true"></span>
-      <span class="nama"><b>{{ $namaAwal }}<span class="aksen">{{ $namaAksen }}</span></b><small>{{ config('publik.nama_panjang') }}</small></span>
+      <span class="nama"><b>{{ $namaAwal }}<span class="aksen">{{ $namaAksen }}</span></b><small>{!! str_replace(' Jawa Tengah', '<br>Jawa Tengah', e(config('publik.nama_panjang'))) !!}</small></span>
     </a>
     <input type="checkbox" id="menu" class="menu-cek" aria-hidden="true">
     <label for="menu" class="hamb" aria-label="Buka menu">☰</label>
