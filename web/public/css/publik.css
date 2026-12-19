@@ -20,30 +20,45 @@ p { margin: 0 0 1em; }
 .lompat { position: absolute; left: -999px; top: 0; background: #fff; padding: 8px 14px; z-index: 100; }
 .lompat:focus { left: 8px; top: 8px; }
 
-/* ---------- navbar ---------- */
-:root { --biru: #1d3fae; --biru-2: #16307f; --font-nav: "Poppins", "Segoe UI", system-ui, -apple-system, Arial, sans-serif; }
-.nav { position: sticky; top: 0; z-index: 50; background: rgba(255,255,255,.97); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); font-family: var(--font-nav); }
+/* ---------- navbar: kaca gelap, garis cahaya ---------- */
+:root { --biru: #1d3fae; --biru-2: #16307f; --sian: #67e8f9; --font-nav: "Poppins", "Segoe UI", system-ui, -apple-system, Arial, sans-serif; }
+.nav { position: sticky; top: 0; z-index: 50; font-family: var(--font-nav); color: #fff; backdrop-filter: blur(14px) saturate(140%);
+  background:
+    radial-gradient(520px 120px at 12% 0, rgba(34,211,238,.20), transparent 70%),
+    radial-gradient(620px 130px at 88% 0, rgba(99,102,241,.26), transparent 70%),
+    repeating-linear-gradient(90deg, rgba(148,190,255,.055) 0 1px, transparent 1px 44px),
+    linear-gradient(180deg, rgba(6,13,32,.97), rgba(11,24,54,.95));
+  box-shadow: 0 10px 30px rgba(3,10,30,.35); }
+.nav::before, .nav::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; pointer-events: none; }
+.nav::after { background: linear-gradient(90deg, transparent, rgba(34,211,238,.85) 22%, rgba(99,102,241,.9) 55%, rgba(217,154,28,.85) 82%, transparent); box-shadow: 0 0 12px rgba(56,189,248,.55); }
+.nav::before { z-index: 1; height: 2px; background: linear-gradient(90deg, transparent, #e0fbff, transparent) no-repeat; background-size: 220px 100%; animation: nav-sinar 8s linear infinite; }
+@keyframes nav-sinar { from { background-position: -240px 0; } to { background-position: calc(100vw + 240px) 0; } }
 .nav-in { max-width: 1400px; margin: 0 auto; padding: 12px 28px; display: flex; align-items: center; gap: 22px; }
-.merek { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--navy); min-width: 0; }
-.merek .logo { display: flex; gap: 6px; align-items: center; flex: 0 0 auto; }
-.merek .logo img { height: 42px; width: auto; flex: 0 0 auto; }
-.merek .sekat { width: 1px; height: 36px; background: var(--line); flex: 0 0 auto; }
+.merek { display: flex; align-items: center; gap: 14px; text-decoration: none; color: #fff; min-width: 0; }
+.merek .logo { display: flex; gap: 6px; align-items: center; flex: 0 0 auto; padding: 5px 9px; border-radius: 14px; background: linear-gradient(180deg, #fff, #e8f1ff); box-shadow: 0 0 0 1px rgba(103,232,249,.55), 0 0 20px rgba(34,211,238,.28); transition: box-shadow .2s ease; }
+.merek:hover .logo { box-shadow: 0 0 0 1px var(--sian), 0 0 26px rgba(34,211,238,.5); }
+.merek .logo img { height: 40px; width: auto; flex: 0 0 auto; }
+.merek .sekat { width: 1px; height: 40px; background: linear-gradient(180deg, transparent, rgba(103,232,249,.75), transparent); flex: 0 0 auto; }
 .merek .nama { display: flex; flex-direction: column; line-height: 1.1; min-width: 0; }
-.merek .nama b { font-size: 1.3rem; font-weight: 800; letter-spacing: .06em; color: var(--navy); }
-.merek .nama b .aksen { background: linear-gradient(90deg, var(--biru), #d99a1c); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.merek .nama small { display: none; margin-top: 4px; color: #6b7280; font-size: .6rem; font-weight: 600; letter-spacing: .17em; line-height: 1.45; text-transform: uppercase; white-space: nowrap; }
-.menu { margin-left: auto; display: flex; align-items: center; gap: 26px; }
-.tautan { position: relative; display: inline-flex; align-items: center; padding: 10px 0; font-weight: 600; font-size: .92rem; color: #1f2937; text-decoration: none; white-space: nowrap; }
-.tautan::after { content: ""; position: absolute; left: 0; right: 0; bottom: 2px; height: 2px; background: var(--emas); transform: scaleX(0); transform-origin: left; transition: transform .18s ease; }
-.tautan:hover, .tautan:focus-visible, .tautan.aktif { color: var(--biru); }
+.merek .nama b { font-size: 1.32rem; font-weight: 800; letter-spacing: .14em; color: #fff; text-shadow: 0 0 18px rgba(103,232,249,.45); }
+.merek .nama b .aksen { background: linear-gradient(90deg, var(--sian), #a5b4fc 55%, #f5c45a); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; }
+.merek .nama small { display: none; margin-top: 4px; color: #9fb4da; font-size: .58rem; font-weight: 600; letter-spacing: .14em; line-height: 1.5; text-transform: uppercase; white-space: nowrap; }
+.menu { margin-left: auto; display: flex; align-items: center; gap: 3px; }
+.tautan { position: relative; display: inline-flex; align-items: center; padding: 8px 9px; border-radius: 10px; border: 1px solid transparent; font-weight: 600; font-size: .9rem; letter-spacing: .01em; color: #c9d7f2; text-decoration: none; white-space: nowrap; transition: color .18s ease, background .18s ease, border-color .18s ease, box-shadow .18s ease; }
+.tautan::after { content: ""; position: absolute; left: 22%; right: 22%; bottom: -1px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--sian), transparent); box-shadow: 0 0 10px var(--sian); transform: scaleX(0); transition: transform .22s ease; }
+.tautan:hover, .tautan:focus-visible { color: #fff; background: rgba(103,232,249,.08); border-color: rgba(103,232,249,.22); }
+.tautan.aktif { color: #fff; background: linear-gradient(180deg, rgba(56,189,248,.22), rgba(99,102,241,.14)); border-color: rgba(103,232,249,.5); box-shadow: inset 0 0 14px rgba(56,189,248,.22), 0 0 16px rgba(56,189,248,.22); }
 .tautan:hover::after, .tautan.aktif::after { transform: scaleX(1); }
-.tautan:focus-visible, .menu .masuk:focus-visible { outline: 2px solid var(--biru); outline-offset: 3px; border-radius: 6px; }
-.menu .masuk { display: inline-flex; align-items: center; gap: 8px; padding: 11px 22px; border-radius: 14px; background: var(--biru); color: #fff; font-weight: 700; font-size: .92rem; text-decoration: none; box-shadow: 0 6px 16px rgba(29,63,174,.28); white-space: nowrap; transition: background .15s ease, transform .15s ease; }
-.menu .masuk:hover { background: var(--biru-2); transform: translateY(-1px); }
+.tautan:focus-visible, .menu .masuk:focus-visible { outline: 2px solid var(--sian); outline-offset: 3px; }
+.menu .masuk { position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 8px; margin-left: 8px; padding: 10px 16px; border-radius: 12px; border: 1px solid rgba(165,243,252,.6); background: linear-gradient(120deg, #0369a1, #1d4ed8 55%, #4338ca); color: #fff; font-weight: 700; font-size: .9rem; letter-spacing: .02em; text-decoration: none; box-shadow: 0 0 18px rgba(56,189,248,.45), inset 0 1px 0 rgba(255,255,255,.25); white-space: nowrap; transition: box-shadow .18s ease, transform .18s ease; }
+.menu .masuk::after { content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.4), transparent); transform: skewX(-20deg); transition: left .5s ease; }
+.menu .masuk:hover { transform: translateY(-1px); box-shadow: 0 0 28px rgba(103,232,249,.7), inset 0 1px 0 rgba(255,255,255,.3); }
+.menu .masuk:hover::after { left: 130%; }
 .menu .masuk svg { width: 18px; height: 18px; }
 .hamb, .menu-cek { display: none; }
-@media (min-width: 1440px) { .merek .nama small { display: block; } }
-@media (max-width: 1320px) { .menu { gap: 20px; } }
+@media (min-width: 1231px) { .merek { flex: 0 0 auto; } }
+@media (min-width: 1440px) { .merek .nama small { display: block; } .nav-in { gap: 24px; } }
+@media (max-width: 1320px) { .nav-in { padding-left: 20px; padding-right: 20px; gap: 16px; } .tautan { padding: 8px 7px; font-size: .86rem; } .menu .masuk { margin-left: 4px; padding: 10px 13px; } }
 /* ---------- tombol ---------- */
 .tbl { display: inline-block; padding: 12px 22px; border-radius: 11px; border: 2px solid var(--teal); background: var(--teal); color: #fff; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
 .tbl:hover { background: var(--teal-2); border-color: var(--teal-2); }
@@ -194,16 +209,18 @@ details.tanya[open] summary { border-bottom: 1px solid var(--line); margin-botto
   #petaPublik { height: 400px; }
 }
 @media (max-width: 1230px) {
-  .hamb { display: grid; place-items: center; margin-left: auto; width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); cursor: pointer; font-size: 1.4rem; background: #fff; }
-  .menu { display: none; position: absolute; left: 0; right: 0; top: 100%; background: #fff; border-bottom: 1px solid var(--line); flex-direction: column; align-items: stretch; gap: 0; padding: 8px 20px 18px; box-shadow: 0 14px 24px rgba(20,39,74,.12); max-height: calc(100vh - 70px); overflow-y: auto; }
+  .hamb { display: grid; place-items: center; margin-left: auto; width: 44px; height: 44px; border-radius: 12px; border: 1px solid rgba(103,232,249,.5); cursor: pointer; font-size: 1.4rem; color: #fff; background: rgba(103,232,249,.10); box-shadow: 0 0 14px rgba(34,211,238,.28); }
+  .menu-cek:checked + .hamb { background: rgba(103,232,249,.26); }
+  .menu { display: none; position: absolute; left: 0; right: 0; top: 100%; background: linear-gradient(180deg, #0a1732, #0b1b3d); border-bottom: 1px solid rgba(103,232,249,.45); flex-direction: column; align-items: stretch; gap: 4px; padding: 12px 20px 18px; box-shadow: 0 18px 30px rgba(3,10,30,.45); max-height: calc(100vh - 70px); overflow-y: auto; }
   .menu-cek:checked ~ .menu { display: flex; }
-  .tautan { width: 100%; padding: 14px 4px; border-bottom: 1px solid var(--line); font-size: .95rem; }
+  .tautan { width: 100%; padding: 12px 14px; font-size: .95rem; flex: 0 0 auto; }
   .tautan::after { display: none; }
-  .menu .masuk { margin-top: 14px; justify-content: center; }
-}@media (max-width: 520px) {
+  .menu .masuk { margin: 12px 0 0; justify-content: center; flex: 0 0 auto; }
+}
+@media (max-width: 520px) {
   .angka-grid { grid-template-columns: 1fr; }
   .jenis { grid-template-columns: 1fr; }
   .merek .nama b { font-size: .92rem; }
   .bt { grid-template-columns: 44px 1fr 88px; }
 }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } .nav::before { animation: none; display: none; } }
