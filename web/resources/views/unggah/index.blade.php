@@ -37,6 +37,44 @@
   </form>
 </div>
 
+@if($titik)
+<div class="card">
+  <h2>Peta titik observasi <small class="muted">{{ Format::angka(count($titik)) }} titik</small></h2>
+  @if(collect($titik)->contains('simulasi', true))
+  <div class="notif warn"><b>Koordinat simulasi.</b> Titik dari data dummy diambil acak di dalam desa klaster, bukan lokasi outlet sungguhan. Jangan diedarkan sebagai temuan lapangan.</div>
+  @endif
+  <div id="petaUnggahan" style="height:460px;border-radius:8px;isolation:isolate"></div>
+</div>
+@push('kepala')
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+@endpush
+@push('skrip')
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+(function () {
+  if (!window.L) return;
+  const titik = @json($titik);
+  const dasar = @json(url('/unggah'));
+  const peta = L.map('petaUnggahan', { preferCanvas: true, scrollWheelZoom: false }).setView([-7.15, 110.2], 8);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap' }).addTo(peta);
+  const batas = titik.map(t => {
+    const ll = [Number(t.lintang), Number(t.bujur)];
+    const isi = document.createElement('div');
+    [t.kode_responden || ('#' + t.id), t.kab, ll[0] + ', ' + ll[1], t.simulasi ? 'SIMULASI' : null].filter(Boolean).forEach(teks => {
+      isi.appendChild(document.createElement('div')).textContent = teks;
+    });
+    const tautan = isi.appendChild(document.createElement('a'));
+    tautan.href = dasar + '/' + t.id + '/berkas';
+    tautan.textContent = 'Unduh formulir';
+    L.circleMarker(ll, { radius: 5, color: '#0f766e', fillOpacity: .7 }).bindPopup(isi).addTo(peta);
+    return ll;
+  });
+  peta.fitBounds(batas, { padding: [20, 20], maxZoom: 14 });
+})();
+</script>
+@endpush
+@endif
+
 <div class="card tabel">
   @if(empty($unggahan))
     <div class="kosong">Belum ada unggahan yang cocok.</div>
@@ -50,7 +88,7 @@
         <td>{{ $u->kab ?? $u->pengunggah }}</td>
         <td>{{ $u->id_klaster ?? '–' }}<br><small>{{ $u->kab }}</small></td>
         <td>{{ $jenis[$u->jenis] }}@if($u->lembar)<br><small>lembar {{ $u->lembar }} dari {{ $jumlahLembar[$u->jenis] }}</small>@endif</td>
-        <td>{{ $u->kode_responden ?? '–' }}</td>
+        <td>{{ $u->kode_responden ?? '–' }}@if($u->lintang !== null)<br><small>{{ $u->lintang }}, {{ $u->bujur }}</small>@endif</td>
         <td>{{ Format::hari($u->tanggal_survei) }}<br><small>diunggah {{ Format::tanggal($u->diunggah_pada) }}</small></td>
         <td>
           <a href="{{ route('unggah.berkas', $u->id) }}">{{ $u->nama_asli }}</a> <small>({{ Format::ukuran($u->ukuran) }})</small><br>

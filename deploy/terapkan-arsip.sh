@@ -99,6 +99,15 @@ if [[ -f "$APP_DIR/db/13_foto_kegiatan.sql" ]]; then
   fi
 fi
 
+info "1i3/5 Basis data: koordinat unggahan (idempotent)"
+if [[ -f "$APP_DIR/db/14_koordinat_unggahan.sql" ]]; then
+  if sudo -u postgres psql -d peta_rokok_ilegal -v ON_ERROR_STOP=1 -q -f "$APP_DIR/db/14_koordinat_unggahan.sql" >/dev/null 2>&1; then
+    echo "  koordinat unggahan siap"
+  else
+    echo "  PERINGATAN: db/14_koordinat_unggahan.sql gagal dijalankan; halaman Hasil survei (unggahan) belum dapat dibuka admin." >&2
+  fi
+fi
+
 info "1j/5 Batas unggah 70 MB: tiga berkas instrumen @20 MB (idempotent)"
 for f in /etc/php/*/fpm/conf.d/90-peta.ini; do
   if [[ -f "$f" ]]; then sed -i -E 's/^post_max_size = .*/post_max_size = 70M/' "$f"; fi

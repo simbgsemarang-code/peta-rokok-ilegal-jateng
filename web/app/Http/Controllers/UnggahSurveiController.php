@@ -74,16 +74,23 @@ class UnggahSurveiController extends Controller
         if ($admin) {
             $data['unggahan'] = DB::select("
                 SELECT u.id, u.lembar, u.id_klaster, u.surveyor_kode, u.jenis, u.kode_responden, u.tanggal_survei, u.nama_asli, u.ukuran,
-                       u.catatan, u.status, u.catatan_pemeriksa, u.diunggah_pada, u.diperiksa_pada,
-                       kb.nama AS kab, s.nama AS nama_surveyor, pu.nama AS pengunggah
+                       u.catatan, u.status, u.catatan_pemeriksa, u.diunggah_pada, u.diperiksa_pada, u.lintang, u.bujur,
+                       kb.nama AS kab, pu.nama AS pengunggah
                 FROM survei.unggahan u
                 LEFT JOIN survei.klaster k ON k.id_klaster = u.id_klaster
                 LEFT JOIN ref.kabkota kb ON kb.kode = COALESCE(k.kode_kab, u.kode_kab)
-                LEFT JOIN survei.surveyor s ON s.kode = u.surveyor_kode
                 LEFT JOIN app.pengguna pu ON pu.id = u.diunggah_oleh
                 {$where}
                 ORDER BY u.id DESC
                 LIMIT 300", $param);
+
+            // titik peta mengikuti filter yang sama, tanpa batas 300 baris tabel
+            $data['titik'] = DB::select("
+                SELECT u.id, u.kode_responden, u.lintang, u.bujur, (u.path LIKE 'survei/dummy/%') AS simulasi, kb.nama AS kab
+                FROM survei.unggahan u
+                LEFT JOIN survei.klaster k ON k.id_klaster = u.id_klaster
+                LEFT JOIN ref.kabkota kb ON kb.kode = COALESCE(k.kode_kab, u.kode_kab)
+                ".($where ? $where.' AND' : 'WHERE').' u.lintang IS NOT NULL AND u.bujur IS NOT NULL', $param);
 
             $data['foto'] = [];
             if ($data['unggahan']) {
