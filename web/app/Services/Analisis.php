@@ -12,7 +12,8 @@ use Illuminate\Support\Facades\DB;
  *   proporsi   = outlet berindikasi / outlet menjual rokok dari survei (n >= min_outlet_survei, tanpa bobot desain),
  *                bila belum cukup data: skenario rendah/tengah/tinggi dari admin
  *   volume     = jumlah outlet rokok (ref.data_pendukung) x proporsi x batang per outlet berindikasi per tahun
- *   kerugian   = volume x (tarif cukai + HJE x (pajak rokok% + PPN%))
+ *   kerugian   = volume x (tarif cukai x (1 + pajak rokok%) + HJE x PPN%)
+ *                pajak rokok dikenakan atas cukai (Pasal 36 UU 1/2022), PPN hasil tembakau atas HJE
  *   DBHCHT     = volume x tarif cukai x dbhcht%   (dihitung saat ditampilkan)
  * Hasilnya batas bawah-kasar, bukan angka final: Hájek berbobot dan Fay-Herriot menyusul setelah survei selesai.
  */
@@ -30,16 +31,21 @@ class Analisis
 
     private const BULAN = [1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 
+    /** Potensi penerimaan negara yang hilang per batang (Rp) untuk satu baris ref.tarif. */
+    public static function perBatang(object $tarif): float
+    {
+        $cukai = (float) $tarif->tarif_cukai_per_batang;
+
+        return $cukai * (1 + (float) ($tarif->pajak_rokok_persen ?? 0) / 100)
+            + (float) ($tarif->hje_minimum_per_batang ?? 0) * (float) ($tarif->ppn_ht_persen ?? 0) / 100;
+    }
+
     public function hitung(array $param, ?int $penggunaId, ?string $deskripsi = null): int
     {
         $param = array_merge(self::DASAR, array_filter($param, fn ($v) => $v !== null && $v !== ''));
 
         $tarif = $param['tarif_id'] ? DB::selectOne('SELECT * FROM ref.tarif WHERE id = ?', [$param['tarif_id']]) : null;
-        $perBatang = null;
-        if ($tarif) {
-            $perBatang = (float) $tarif->tarif_cukai_per_batang
-                + (float) ($tarif->hje_minimum_per_batang ?? 0) * ((float) ($tarif->pajak_rokok_persen ?? 0) + (float) ($tarif->ppn_ht_persen ?? 0)) / 100;
-        }
+        $perBatang = $tarif ? self::perBatang($tarif) : null;
 
         $kabs = DB::select('SELECT kode, nama, koridor FROM ref.kabkota ORDER BY kode');
         $outlet = [];

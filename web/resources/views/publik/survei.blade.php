@@ -35,6 +35,12 @@
   .sv-bt .bar i{display:block;height:100%;background:var(--teal)}
   .sv-bt b{text-align:right;font-variant-numeric:tabular-nums}
   #petaSurvei{height:520px;border-radius:var(--r);border:1px solid var(--line);background:#dbe7f0;isolation:isolate}
+  .sv-rumus{margin:0 0 18px;padding:0;list-style:none;counter-reset:rumus;display:grid;gap:10px}
+  .sv-rumus li{counter-increment:rumus;background:var(--bg);border-left:4px solid var(--teal);border-radius:9px;padding:12px 16px}
+  .sv-rumus span{display:block;font-size:.82rem;color:var(--muted)}
+  .sv-rumus span::before{content:counter(rumus) ". "}
+  .sv-rumus b{display:block;color:var(--navy);font-size:1.02rem;margin:3px 0;overflow-wrap:anywhere}
+  .sv-rumus small{display:block;color:var(--muted)}
   .sv-isian{display:flex;flex-wrap:wrap;gap:16px;margin:14px 0}
   .sv-isian label{display:block;font-size:.82rem;font-weight:700;color:var(--navy);margin-bottom:3px}
   .sv-isian input{padding:9px 12px;border-radius:9px;border:1px solid #c9d0dc;font:inherit;width:260px;max-width:100%}
@@ -151,14 +157,33 @@
       <div class="angka"><b>{{ Format::angka($j['bungkus'] * 16 * 52) }}</b><span>batang per tahun pada outlet sampel saja</span></div>
     </div>
     <div class="sv-kartu" style="margin-top:20px">
+      <h3>Rumus estimasi <small>usulan, belum disetujui Satpol PP</small></h3>
+      <ol class="sv-rumus">
+        <li><span>Batang rokok ilegal per tahun (V)</span><b>V = jumlah outlet penjual rokok × porsi outlet terindikasi × batang per outlet terindikasi per tahun</b><small>Batang per outlet per tahun = bungkus terlihat per outlet × 16 batang × 52 minggu, dengan anggapan jumlah yang terlihat terjual dalam seminggu.</small></li>
+        <li><span>Penerimaan yang hilang per batang (K)</span><b>K = cukai + (10% × cukai) + (tarif PPN × harga jual eceran)</b><small>Tiga bagiannya: cukai, pajak rokok (10% dari cukai, Pasal 36 UU 1/2022), dan PPN hasil tembakau.</small></li>
+        <li><span>Potensi kerugian penerimaan negara per tahun</span><b>Kerugian = V × K</b></li>
+        <li><span>Bagian DBHCHT yang hilang per tahun</span><b>DBHCHT = V × cukai × 3%</b><small>Angka 3% perlu dikonfirmasi.</small></li>
+      </ol>
+      <div class="tabel-wrap"><table class="tabel">
+        <thead><tr><th>Isian rumus</th><th>Nilai saat ini</th></tr></thead>
+        <tbody>
+          <tr><td>Porsi outlet terindikasi</td><td>{{ Format::angka(100 * $p, 1) }}% (simulasi)</td></tr>
+          <tr><td>Batang per outlet terindikasi per tahun</td><td>{{ Format::angka($bbar * 16 * 52) }} batang (simulasi)</td></tr>
+          <tr><td>Jumlah outlet penjual rokok</td><td>belum tersedia</td></tr>
+          <tr><td>Tarif cukai dan harga jual eceran per batang</td><td>belum tersedia</td></tr>
+          <tr><td>Tarif PPN hasil tembakau</td><td>belum tersedia</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div class="sv-kartu" style="margin-top:20px">
       <h3>Hitung perkiraan se-Jawa Tengah</h3>
       <p>Angka rupiah belum dapat ditampilkan karena jumlah outlet penjual rokok dan tarif belum tersedia. Isi keduanya untuk mencoba hitungannya.</p>
       <div class="sv-isian">
         <div><label for="sv_outlet">Jumlah outlet penjual rokok se-Jawa Tengah</label><input id="sv_outlet" type="number" min="0" inputmode="numeric"></div>
-        <div><label for="sv_tarif">Kerugian per batang (Rp): cukai dan pajak</label><input id="sv_tarif" type="number" min="0" inputmode="decimal"></div>
+        <div><label for="sv_tarif">K, hilang per batang (Rp)</label><input id="sv_tarif" type="number" min="0" inputmode="decimal"></div>
       </div>
       <p><b id="sv_hasil">Isi kedua kotak di atas.</b></p>
-      <p class="muted kecil">Rumus yang disederhanakan dan belum disetujui Satpol PP: outlet × proporsi terindikasi × bungkus per outlet × 52 minggu × 16 batang, dengan anggapan jumlah yang terlihat terjual dalam seminggu.</p>
+      <p class="muted kecil">Hitungannya V × K menurut rumus di atas. Hasilnya hanya untuk mencoba, bukan angka resmi.</p>
     </div>
   </section>
 

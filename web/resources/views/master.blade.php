@@ -102,7 +102,7 @@
     <h2>Tarif cukai untuk estimasi kerugian</h2>
     <p class="muted" style="margin-top:0">Isi sesuai peraturan yang berlaku. Aplikasi tidak membawa angka tarif bawaan agar tidak ada angka yang salah terpakai.</p>
     @if(empty($tarif))<div class="kosong">Belum ada tarif.</div>@else
-    <table><thead><tr><th>Berlaku mulai</th><th>Produk</th><th>Golongan</th><th class="n">Cukai/batang</th><th class="n">HJE minimum</th><th class="n">Pajak rokok %</th><th class="n">PPN HT %</th><th>Dasar regulasi</th><th>Tindakan</th></tr></thead>
+    <table><thead><tr><th>Berlaku mulai</th><th>Produk</th><th>Golongan</th><th class="n">Cukai/batang</th><th class="n">HJE minimum</th><th class="n">Pajak rokok % cukai</th><th class="n">PPN HT % HJE</th><th>Dasar regulasi</th><th>Tindakan</th></tr></thead>
     <tbody>@foreach($tarif as $t)
       <tr><td>{{ $t->berlaku_mulai }}</td><td>{{ $t->jenis_produk }}</td><td>{{ $t->golongan }}</td><td class="n">{{ Format::angka($t->tarif_cukai_per_batang, 2) }}</td><td class="n">{{ Format::angka($t->hje_minimum_per_batang, 2) }}</td><td class="n">{{ Format::angka($t->pajak_rokok_persen, 2) }}</td><td class="n">{{ Format::angka($t->ppn_ht_persen, 2) }}</td><td>{{ $t->dasar_regulasi }}</td>
         <td class="aksi"><a class="btn kecil" href="{{ route('master', ['tab' => 'tarif', 'ubah' => $t->id]) }}">Ubah</a>
@@ -122,9 +122,9 @@
         <div><label for="tarif_cukai_per_batang">Tarif cukai per batang (Rp)</label><input id="tarif_cukai_per_batang" type="number" step="any" min="0" name="tarif_cukai_per_batang" value="{{ old('tarif_cukai_per_batang', $edit->tarif_cukai_per_batang ?? '') }}" required></div>
       </div>
       <div class="baris">
-        <div><label for="hje_minimum_per_batang">HJE minimum per batang (Rp)</label><input id="hje_minimum_per_batang" type="number" step="any" min="0" name="hje_minimum_per_batang" value="{{ old('hje_minimum_per_batang', $edit->hje_minimum_per_batang ?? '') }}"><div class="help">Kosongkan bila hanya menghitung cukai.</div></div>
-        <div><label for="pajak_rokok_persen">Pajak rokok (%)</label><input id="pajak_rokok_persen" type="number" step="any" min="0" max="100" name="pajak_rokok_persen" value="{{ old('pajak_rokok_persen', $edit->pajak_rokok_persen ?? '') }}"></div>
-        <div><label for="ppn_ht_persen">PPN hasil tembakau (%)</label><input id="ppn_ht_persen" type="number" step="any" min="0" max="100" name="ppn_ht_persen" value="{{ old('ppn_ht_persen', $edit->ppn_ht_persen ?? '') }}"></div>
+        <div><label for="hje_minimum_per_batang">HJE minimum per batang (Rp)</label><input id="hje_minimum_per_batang" type="number" step="any" min="0" name="hje_minimum_per_batang" value="{{ old('hje_minimum_per_batang', $edit->hje_minimum_per_batang ?? '') }}"><div class="help">Dipakai untuk menghitung PPN. Kosongkan bila PPN tidak dihitung.</div></div>
+        <div><label for="pajak_rokok_persen">Pajak rokok (% dari cukai)</label><input id="pajak_rokok_persen" type="number" step="any" min="0" max="100" name="pajak_rokok_persen" value="{{ old('pajak_rokok_persen', $edit->pajak_rokok_persen ?? '') }}"></div>
+        <div><label for="ppn_ht_persen">PPN hasil tembakau (% dari HJE)</label><input id="ppn_ht_persen" type="number" step="any" min="0" max="100" name="ppn_ht_persen" value="{{ old('ppn_ht_persen', $edit->ppn_ht_persen ?? '') }}"></div>
         <div><label for="dasar_regulasi">Dasar regulasi</label><input id="dasar_regulasi" type="text" name="dasar_regulasi" maxlength="300" value="{{ old('dasar_regulasi', $edit->dasar_regulasi ?? '') }}"><div class="help">Nomor dan tahun PMK/peraturan.</div></div>
       </div>
       <div class="aksi"><button class="btn" type="submit">Simpan tarif</button>@if($edit)<a class="btn abu" href="{{ route('master', ['tab' => 'tarif']) }}">Batal</a>@endif</div>

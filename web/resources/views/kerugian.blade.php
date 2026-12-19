@@ -77,7 +77,7 @@
       <ol class="muted">
         <li><b>Proporsi berindikasi</b> = outlet berindikasi ÷ outlet yang menjual rokok pada survei kab/kota itu (minimal {{ $param['min_outlet_survei'] }} outlet, belum berbobot desain; rentang = Wilson 95%). Bila data survei belum cukup, dipakai <b>skenario</b> rendah/tengah/tinggi ({{ $param['skenario_rendah'] }}% / {{ $param['skenario_tengah'] }}% / {{ $param['skenario_tinggi'] }}%) yang ditetapkan admin.</li>
         <li><b>Volume</b> = jumlah outlet rokok × proporsi × {{ Format::angka($param['vol_per_outlet']) }} batang per outlet berindikasi per tahun (asumsi awal; ganti dengan hasil kuesioner pedagang).</li>
-        <li><b>Kerugian</b> = volume × (tarif cukai per batang + HJE × (pajak rokok% + PPN%)) sesuai tarif yang dipilih. <b>Bagian DBHCHT</b> = volume × tarif cukai × {{ Format::angka($dbhcht, 1) }}%.</li>
+        <li><b>Kerugian</b> = volume × (tarif cukai per batang + pajak rokok + PPN) sesuai tarif yang dipilih; pajak rokok = persen dari cukai, PPN = persen dari HJE. <b>Bagian DBHCHT</b> = volume × tarif cukai × {{ Format::angka($dbhcht, 1) }}%.</li>
         <li>Angka ini batas bawah kasar: hanya rokok polos/pita tidak sah di outlet yang tercatat. Estimasi berbobot (Hájek) dan estimasi area kecil (Fay-Herriot) menyusul setelah survei selesai.</li>
       </ol>
     </details>
