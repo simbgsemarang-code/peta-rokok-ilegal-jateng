@@ -2,19 +2,22 @@
 @section('judul', 'Beranda')
 @section('isi')
 @use('App\Support\Format')
-<section class="hero" id="hero" aria-roledescription="carousel" aria-label="Ilustrasi latar">
+<section class="hero" id="hero" aria-roledescription="carousel" aria-label="Gambar latar">
   <div class="hero-bg" aria-hidden="true">
-    <div class="slide aktif" data-ket="Satpol PP · penegakan peraturan"><img src="{{ asset('img/hero/satpolpp.svg') }}" alt=""></div>
+    <div class="slide foto aktif" data-ket="Kebun tembakau · Temanggung, lereng Gunung Sumbing"><img src="{{ asset('img/hero/tembakau-temanggung.webp') }}" alt="" fetchpriority="high"></div>
+    <div class="slide" data-ket="Satpol PP · penegakan peraturan"><img src="{{ asset('img/hero/satpolpp.svg') }}" alt="" loading="lazy"></div>
     <div class="slide" data-ket="Provinsi Jawa Tengah · 35 kabupaten/kota"><img src="{{ asset('img/hero/jawa-tengah.svg') }}" alt="" loading="lazy"></div>
     <div class="slide" data-ket="Rokok ilegal · pita cukai bermasalah"><img src="{{ asset('img/hero/rokok-ilegal.svg') }}" alt="" loading="lazy"></div>
   </div>
   <div class="hero-kontrol"><div class="wadah">
-    <div class="titik" role="group" aria-label="Pilih ilustrasi">
-      <button type="button" aria-label="Ilustrasi 1: Satpol PP" aria-current="true"></button>
-      <button type="button" aria-label="Ilustrasi 2: Jawa Tengah"></button>
-      <button type="button" aria-label="Ilustrasi 3: Rokok ilegal"></button>
+    <div class="titik" role="group" aria-label="Pilih gambar">
+      <button type="button" aria-label="Gambar 1: Kebun tembakau" aria-current="true"></button>
+      <button type="button" aria-label="Gambar 2: Satpol PP"></button>
+      <button type="button" aria-label="Gambar 3: Jawa Tengah"></button>
+      <button type="button" aria-label="Gambar 4: Rokok ilegal"></button>
     </div>
     <span class="keterangan" aria-live="off"></span>
+    <span class="kredit">Foto: <a href="https://commons.wikimedia.org/wiki/File:Tobacco_Fields_on_the_slopes_of_Mt._Sumbing.jpg" target="_blank" rel="noopener">Susan.wibowo</a>, dipotong, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.id" target="_blank" rel="noopener">CC BY-SA 4.0</a></span>
   </div></div>
   <div class="wadah grid">
     <div>
@@ -122,7 +125,7 @@
 // carousel latar hero: ganti tiap 6,5 detik; berhenti saat kursor/fokus di hero atau bila pengguna memilih gerak minim
 (function () {
   const hero = document.getElementById('hero'); if (!hero) return;
-  const slide = [...hero.querySelectorAll('.hero-bg .slide')], titik = [...hero.querySelectorAll('.titik button')], ket = hero.querySelector('.keterangan');
+  const slide = [...hero.querySelectorAll('.hero-bg .slide')], titik = [...hero.querySelectorAll('.titik button')], ket = hero.querySelector('.keterangan'), kredit = hero.querySelector('.kredit');
   let i = 0, t = null;
   const kurangGerak = matchMedia('(prefers-reduced-motion: reduce)').matches;
   function tampil(n) {
@@ -130,6 +133,7 @@
     slide.forEach((s, k) => s.classList.toggle('aktif', k === i));
     titik.forEach((b, k) => b.setAttribute('aria-current', k === i ? 'true' : 'false'));
     ket.textContent = slide[i].dataset.ket;
+    kredit.hidden = !slide[i].classList.contains('foto');
     slide[i].querySelector('img').loading = 'eager';
   }
   function jalan() { if (kurangGerak || t) return; t = setInterval(() => tampil(i + 1), 6500); }
