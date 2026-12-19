@@ -47,7 +47,7 @@
       @foreach($unggahan as $u)
       <tr>
         <td>{{ $u->id }}</td>
-        <td>{{ $u->pengunggah }}@if($u->surveyor_kode)<br><small>{{ $u->surveyor_kode }}{{ $u->nama_surveyor ? ' · '.$u->nama_surveyor : '' }}</small>@endif</td>
+        <td>{{ $u->kab ?? $u->pengunggah }}</td>
         <td>{{ $u->id_klaster ?? '–' }}<br><small>{{ $u->kab }}</small></td>
         <td>{{ $jenis[$u->jenis] }}@if($u->lembar)<br><small>lembar {{ $u->lembar }} dari {{ $jumlahLembar[$u->jenis] }}</small>@endif</td>
         <td>{{ $u->kode_responden ?? '–' }}</td>
