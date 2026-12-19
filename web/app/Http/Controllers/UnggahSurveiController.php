@@ -49,7 +49,7 @@ class UnggahSurveiController extends Controller
                 $param[] = $filter['kab'];
             }
             if ($filter['surveyor'] !== '') {
-                $kondisi[] = 'u.surveyor_kode = ?';
+                $kondisi[] = 'u.kode_kab = ?'; // surveyor dibagi per kab/kota; pilihannya nama kab/kota
                 $param[] = $filter['surveyor'];
             }
             if (in_array($filter['status'], ['terunggah', 'diterima', 'perbaikan'], true)) {
@@ -94,7 +94,6 @@ class UnggahSurveiController extends Controller
             }
 
             $data['kabkota'] = DB::select('SELECT kode, nama FROM ref.kabkota ORDER BY kode');
-            $data['surveyor'] = DB::select('SELECT kode, nama FROM survei.surveyor ORDER BY kode');
             $data['ringkas'] = DB::selectOne("
                 SELECT count(*) AS total,
                        count(*) FILTER (WHERE status = 'terunggah') AS menunggu,

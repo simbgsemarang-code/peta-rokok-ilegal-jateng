@@ -27,7 +27,7 @@
       <div><label for="f_kab">Kabupaten/Kota</label>
         <select id="f_kab" name="kab"><option value="">Semua</option>@foreach($kabkota as $k)<option value="{{ $k->kode }}" @selected($filter['kab'] === $k->kode)>{{ $k->nama }}</option>@endforeach</select></div>
       <div><label for="f_surveyor">Surveyor</label>
-        <select id="f_surveyor" name="surveyor"><option value="">Semua</option>@foreach($surveyor as $s)<option value="{{ $s->kode }}" @selected($filter['surveyor'] === $s->kode)>{{ $s->kode }}{{ $s->nama ? ' · '.$s->nama : '' }}</option>@endforeach</select></div>
+        <select id="f_surveyor" name="surveyor"><option value="">Semua</option>@foreach($kabkota as $k)<option value="{{ $k->kode }}" @selected($filter['surveyor'] === $k->kode)>{{ $k->nama }}</option>@endforeach</select></div>
       <div><label for="f_jenis">Instrumen</label>
         <select id="f_jenis" name="jenis"><option value="">Semua</option>@foreach($jenis as $k => $v)<option value="{{ $k }}" @selected($filter['jenis'] === $k)>{{ $v }}</option>@endforeach</select></div>
       <div><label for="f_status">Status</label>
