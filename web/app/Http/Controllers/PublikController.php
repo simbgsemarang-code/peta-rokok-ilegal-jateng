@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Storage;
 /**
  * Situs publik: beranda, informasi, dan data penindakan teragregat per kab/kota.
  * Tidak ada nama pemilik, nama toko, alamat, titik lokasi, ataupun tingkat desa/kecamatan di sini.
+ * Pengecualian: titik observasi survei SIMULASI (data dummy, titik acak) di peta hasil survei dan halaman detailnya.
  */
 class PublikController extends Controller
 {
@@ -30,6 +31,22 @@ class PublikController extends Controller
         $data = $isi ? json_decode($isi, true) : null;
 
         return $data && (($data['publik'] ?? false) || Auth::check()) ? $data : null;
+    }
+
+    /** Rincian satu titik observasi survei SIMULASI. Berkas sumbernya tidak memuat alamat outlet ataupun merek. */
+    public function titikSurvei(string $kode)
+    {
+        abort_unless(self::rekapSurvei(), 404);
+        $semua = json_decode((string) Storage::disk('local')->get('survei/titik_simulasi.json'), true) ?: [];
+        abort_unless(isset($semua[$kode]), 404);
+        $t = $semua[$kode];
+
+        // foto tetap tertutup untuk publik: hanya admin, atau surveyor kab/kota yang sama
+        $p = Auth::user();
+        $bolehFoto = $p && ($p->peran === 'admin' || ($p->peran === 'surveyor' && $p->kode_kab === $t['kode_kab']));
+        $foto = $bolehFoto ? DB::select('SELECT id, keterangan FROM survei.foto_kegiatan WHERE kode_kab = ? ORDER BY id DESC LIMIT 30', [$t['kode_kab']]) : [];
+
+        return view('publik.titik', ['kode' => $kode, 't' => $t, 'bolehFoto' => $bolehFoto, 'foto' => $foto]);
     }
 
     /** Hasil survei menurut butir KAK: angka gabungan per kab/kota, tanpa titik lokasi. */

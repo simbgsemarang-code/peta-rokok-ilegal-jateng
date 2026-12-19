@@ -35,6 +35,9 @@
   .cap-sv { background: #fdecec; border: 1px solid var(--merah); color: #7f1d1d; border-radius: 9px; padding: 7px 10px; font-size: .8rem; line-height: 1.45; margin-bottom: 2px; }
   .daftar-sv { margin: 10px 0 0; padding-left: 20px; font-size: .84rem; line-height: 1.6; }
   .pilih-mode { margin-bottom: 10px; }
+  .aksi-titik { display: flex; gap: 6px; margin-top: 10px; }
+  .leaflet-container .aksi-titik a { flex: 1; white-space: nowrap; text-align: center; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--navy); color: var(--navy); background: #fff; font-weight: 700; text-decoration: none; }
+  .leaflet-container .aksi-titik a.utama { background: var(--navy); color: #fff; }
   @media (max-width: 700px) { .panel-peta { left: 62px; right: 10px; width: auto; top: 10px; max-height: calc(100% - 140px); } }
 </style>
 @endpush
@@ -80,9 +83,13 @@
       <div class="hanya-survei" hidden>
         <label class="f" for="ukurSv" style="margin-top:12px">Warna wilayah menurut</label>
         <select id="ukurSv"><option value="indikasi" selected>Persentase outlet terindikasi</option><option value="polos">Persentase outlet rokok polos</option><option value="bungkus">Jumlah bungkus terlihat</option></select>
+        @if(! empty($survei['titik']))
+        <label class="cek"><input type="checkbox" id="titikSv" checked> <span>Titik koordinat outlet ({{ Format::angka(count($survei['titik'])) }} titik)</span></label>
+        <p class="catatan-p">Ketuk titik untuk melihat koordinatnya. Titiknya <b>acak (simulasi)</b> di dalam desa sampel, bukan lokasi outlet sungguhan.</p>
+        @endif
         <b style="display:block;margin-top:10px;font-size:.82rem;color:var(--navy)">Lima daerah tertinggi</b>
         <ol class="daftar-sv" id="daftarSv"></ol>
-        <p class="catatan-p">Angka gabungan per kabupaten/kota. Sampel tiap daerah hanya belasan outlet, jadi persentasenya indikatif. Titik lokasi tidak ditampilkan kepada publik.</p>
+        <p class="catatan-p">Angka gabungan per kabupaten/kota. Sampel tiap daerah hanya belasan outlet, jadi persentasenya indikatif. Nama dan alamat outlet tidak ditampilkan.</p>
         <p class="catatan-p"><a href="{{ route('survei.publik') }}"><b>Lihat hasil survei lengkap →</b></a></p>
       </div>
       @endif
@@ -121,6 +128,7 @@
   // tampilan hasil survei: warna oranye agar tidak tertukar dengan data penindakan
   const WARNA_SURVEI = ['#fdecd2', '#fbcf8f', '#f0a04b', '#cc6f1d', '#8f4a0d'];
   const SURVEI = @json($survei ? collect($survei['kab'])->keyBy('kode') : null);
+  const TITIK = @json($survei['titik'] ?? []);   // [lintang, bujur, kode kab, status 2 = terindikasi, kode outlet] — data dummy
   let mode = 'tindak';
 
   // peta mengisi sisa tinggi layar di bawah navbar
@@ -143,7 +151,7 @@
     if (k === dasarAktif) return;
     DASAR[dasarAktif].remove(); DASAR[k].addTo(peta); dasarAktif = k;
     document.querySelectorAll('#dasar button').forEach(b => b.setAttribute('aria-pressed', b.dataset.dasar === k ? 'true' : 'false'));
-    if (lapisan) lapisan.bringToFront(); lapSebaran.eachLayer(l => l.bringToFront && l.bringToFront());
+    if (lapisan) lapisan.bringToFront(); lapSebaran.eachLayer(l => l.bringToFront && l.bringToFront()); lapTitik.eachLayer(l => l.bringToFront());
   }
   const PER = @json($ringkas['per_tahun']);
   let tahunDipilih = '';
@@ -167,6 +175,28 @@
     const tinggi = daerah(3);
     $('daftarZona').innerHTML = tinggi.length ? '<b>Rawan tinggi:</b> ' + tinggi.map(p => esc(p.nama)).join(', ') + '.' : 'Tidak ada daerah rawan tinggi.';
   }
+
+  const lapTitik = L.layerGroup().addTo(peta);
+  const WARNA_TITIK = st => st === 2 ? '#b91c1c' : '#1d4ed8';
+  const jari = () => (innerWidth <= 700 ? 4 : 3.5) + Math.max(0, Math.min(4, peta.getZoom() - 9));
+  function gambarTitik() {
+    lapTitik.clearLayers();
+    if (mode !== 'survei' || !$('titikSv') || !$('titikSv').checked) return;
+    const namaKab = {};
+    data.features.forEach(f => { namaKab[f.properties.kode] = f.properties.nama; });
+    // yang terindikasi digambar terakhir supaya tidak tertutup titik lain
+    [...TITIK].sort((a, b) => a[3] - b[3]).forEach(([lat, lon, kode, st, outlet]) => {
+      const koordinat = lat.toFixed(6) + ', ' + lon.toFixed(6), status = st === 2 ? 'terindikasi' : 'tidak terindikasi';
+      const m = L.circleMarker([lat, lon], { radius: jari(), color: '#fff', weight: 1, fillColor: WARNA_TITIK(st), fillOpacity: .9 });
+      m.bindTooltip(koordinat + ' · ' + status, { sticky: true });
+      m.bindPopup('<b>' + esc(namaKab[kode] || kode) + '</b> (simulasi)<br>Outlet ' + status + '<br>Koordinat: <b>' + koordinat + '</b><br><small>Titik acak simulasi, bukan lokasi outlet sungguhan.</small>' +
+        '<div class="aksi-titik"><a class="utama" href="{{ url('hasil-survei/titik') }}/' + encodeURIComponent(outlet) + '">Lihat detail</a>' +
+        '<a href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=' + lat.toFixed(6) + ',' + lon.toFixed(6) + '" target="_blank" rel="noopener noreferrer">Street View</a></div>', { minWidth: 240 });
+      m.on('popupopen', () => m.closeTooltip());
+      m.addTo(lapTitik);
+    });
+  }
+  peta.on('zoomend', () => lapTitik.eachLayer(m => m.setRadius(jari())));
 
   function gambarSurvei() {
     const ukur = $('ukurSv').value, bungkus = ukur === 'bungkus';
@@ -201,7 +231,9 @@
       h += [['#eef1f6', '0'], [WARNA_SURVEI[0], 'di bawah 10%'], [WARNA_SURVEI[1], '10–19%'], [WARNA_SURVEI[2], '20–29%'], [WARNA_SURVEI[3], '30–39%'], [WARNA_SURVEI[4], '40% ke atas']]
         .map(([w, t]) => '<i style="background:' + w + '"></i>' + t).join('<br>');
     }
+    if ($('titikSv') && $('titikSv').checked) h += '<br>' + [2, 1].map(st => '<i style="background:' + WARNA_TITIK(st) + ';border-radius:50%"></i>titik ' + (st === 2 ? 'terindikasi' : 'tidak terindikasi')).join('<br>');
     $('legP').innerHTML = h;
+    gambarTitik();
     $('daftarSv').innerHTML = data.features.map(f => ({ nama: f.properties.nama, k: sv(f.properties) })).filter(x => x.k && nilai(x.k) > 0)
       .sort((a, b) => nilai(b.k) - nilai(a.k) || a.nama.localeCompare(b.nama)).slice(0, 5)
       .map(x => '<li>' + esc(x.nama) + ': <b>' + teksNilai(nilai(x.k)) + '</b></li>').join('');
@@ -217,6 +249,7 @@
     $('judulPanel').textContent = s ? 'Peta hasil survei (simulasi)' : 'Peta penindakan';
     $('petaFull').setAttribute('aria-label', s ? 'Peta hasil survei (simulasi) Jawa Tengah' : 'Peta hasil penindakan rokok ilegal Jawa Tengah');
     peta.closePopup();
+    if (!s) lapTitik.clearLayers();
     if (data) { gambar(); gambarSebaran(); }
   }
 
@@ -286,6 +319,8 @@
   $('sebaran').addEventListener('change', gambarSebaran);
   document.querySelectorAll('#mode button').forEach(b => b.addEventListener('click', () => pilihMode(b.dataset.mode)));
   if ($('ukurSv')) $('ukurSv').addEventListener('change', () => { if (data) gambar(); });
+  if ($('titikSv')) $('titikSv').addEventListener('change', () => { if (data) gambar(); });
+  if (new URLSearchParams(location.search).get('mode') === 'survei' && SURVEI) { $('panelPeta').open = innerWidth > 700; pilihMode('survei'); }
   muat();
 })();
 </script>

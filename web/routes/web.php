@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [PublikController::class, 'beranda'])->name('beranda');
 Route::get('/tentang', [PublikController::class, 'tentang'])->name('tentang');
 Route::get('/hasil-survei', [PublikController::class, 'survei'])->name('survei.publik');
+Route::get('/hasil-survei/titik/{kode}', [PublikController::class, 'titikSurvei'])->where('kode', '[0-9]{4}-[0-9]{1,2}-[0-9]{2}')->name('survei.titik');
 Route::get('/statistik', [PublikController::class, 'statistik'])->name('statistik');
 Route::get('/kenali-rokok-ilegal', [PublikController::class, 'kenali'])->name('kenali');
 Route::get('/data', [PublikController::class, 'data'])->name('data');

@@ -28,7 +28,7 @@
   </div>
 
   <h2>Data apa yang tampil untuk publik</h2>
-  <p>Halaman publik hanya memuat <b>angka gabungan per kabupaten/kota</b>: jumlah operasi, jumlah pelaku yang ditemukan melanggar, dan jumlah batang yang disita. Nama pemilik, nama toko, alamat, dan titik lokasi <b>tidak</b> ditampilkan kepada publik. Peta rinci sampai desa/kelurahan hanya tersedia bagi petugas yang diberi akses.</p>
+  <p>Halaman publik hanya memuat <b>angka gabungan per kabupaten/kota</b>: jumlah operasi, jumlah pelaku yang ditemukan melanggar, dan jumlah batang yang disita. Nama pemilik, nama toko, alamat, dan titik lokasi <b>tidak</b> ditampilkan kepada publik. Peta rinci sampai desa/kelurahan hanya tersedia bagi petugas yang diberi akses. Pengecualiannya titik pada peta hasil survei simulasi, yang dibuat acak dan bukan lokasi usaha sungguhan.</p>
 
   <h2>Siapa yang terlibat</h2>
   <p>Kegiatan diselenggarakan oleh {{ config('publik.instansi') }} bersama konsultan pelaksana. Aplikasi dikelola dengan peran berbeda: admin yang memperbarui data, operator kabupaten/kota, dan penampil untuk aparat penegak hukum.</p>
