@@ -36,5 +36,6 @@
     </div>
   </div>
 </div>
+@include('partials.mata_sandi')
 </body>
 </html>

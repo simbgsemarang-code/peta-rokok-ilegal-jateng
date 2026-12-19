@@ -31,5 +31,6 @@
     <p style="margin:8px 0 0;text-align:center;font-size:13px"><a href="{{ route('beranda') }}">← Kembali ke beranda</a></p>
   </form>
 </div>
+@include('partials.mata_sandi')
 </body>
 </html>

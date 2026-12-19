@@ -68,5 +68,6 @@ document.querySelector('.tombol-menu').addEventListener('click', function () {
 </script>
 <noscript><style>.side .lipat { display: flex !important; }</style></noscript>
 @stack('skrip')
+@include('partials.mata_sandi')
 </body>
 </html>
