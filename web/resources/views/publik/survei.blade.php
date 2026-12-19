@@ -9,9 +9,6 @@
   $urut = collect($r['kab'])
       ->map(fn ($k) => $k + ['persen' => $k['menjual'] ? 100 * $k['indikasi'] / $k['menjual'] : 0])
       ->sortBy([['persen', 'desc'], ['bungkus', 'desc'], ['nama', 'asc']])->values();
-  $tindakan = fn (int $i, array $k) => $k['indikasi'] === 0 || $i >= 24
-      ? 'Sosialisasi dan pembinaan; pantau lewat laporan masyarakat'
-      : ($i < 12 ? 'Penindakan terarah dan berkala, disertai pembinaan pedagang' : 'Gabungan sosialisasi dan operasi gabungan terjadwal');
 @endphp
 @push('kepala')
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -49,6 +46,19 @@
     .sv-kartu .tabel,#rawan .tabel{font-size:.8rem}
     .sv-kartu .tabel th,.sv-kartu .tabel td,#rawan .tabel th,#rawan .tabel td{padding:7px 5px;white-space:normal}
     #petaSurvei{height:380px}
+    #tindak .tabel{min-width:0;display:block}
+    #tindak .tabel thead{display:none}
+    #tindak .tabel tbody,#tindak .tabel td{display:block}
+    #tindak .tabel tr{display:grid;grid-template-columns:24px 1fr auto;gap:3px 8px;padding:11px 10px;border-bottom:1px solid var(--line)}
+    #tindak .tabel td{border:0;padding:0;text-align:left}
+    #tindak .tabel td:nth-child(2){font-weight:700}
+    #tindak .tabel td:nth-child(3){grid-column:2 / -1;grid-row:2;color:var(--muted)}
+    #tindak .tabel td:nth-child(3)::before{content:"Penindakan: "}
+    #tindak .tabel td:nth-child(3) br{display:none}
+    #tindak .tabel td:nth-child(3) small::before{content:" · "}
+    #tindak .tabel td:nth-child(4){grid-column:3;grid-row:1}
+    #tindak .tabel td:nth-child(4)::before{content:"survei "}
+    #tindak .tabel td:nth-child(5){grid-column:2 / -1}
   }
 </style>
 @endpush
@@ -79,7 +89,7 @@
   </section>
 
   <section class="sv-bagian" id="rawan">
-    <h2>Zona rawan per kabupaten/kota<span class="sv-cap">SIMULASI</span></h2>
+    <h2>Zona rawan menurut survei<span class="sv-cap">SIMULASI</span></h2>
     <p class="sv-kak">KAK Bab II butir 2: memetakan zona rawan (hotspot) dan titik potensi</p>
     <div class="data-peta">
       <div id="petaSurvei" role="application" aria-label="Peta persentase outlet terindikasi per kabupaten/kota (simulasi)"></div>
@@ -90,7 +100,7 @@
         </table>
       </div>
     </div>
-    <p class="muted kecil">Sampel per kabupaten/kota hanya belasan outlet, jadi persentasenya indikatif. Titik lokasi tidak ditampilkan di situs publik; hanya petugas yang dapat melihatnya di aplikasi.</p>
+    <p class="muted kecil">Sampel per kabupaten/kota hanya belasan outlet, jadi persentasenya indikatif. Titik lokasi tidak ditampilkan di situs publik; hanya petugas yang dapat melihatnya di aplikasi. Klasifikasi zona rawan menurut data penindakan ada di halaman <a href="{{ route('peta.publik') }}">Peta</a>.</p>
   </section>
 
   @isset($r['polos'])
@@ -198,13 +208,28 @@
   </section>
 
   <section class="sv-bagian" id="tindak">
-    <h2>Rekomendasi penindakan: 12 daerah prioritas<span class="sv-cap">SIMULASI</span></h2>
+    <h2>Rekomendasi penindakan: daerah prioritas<span class="sv-cap">SIMULASI</span></h2>
     <p class="sv-kak">KAK Bab IX butir 1e: menyusun rekomendasi kebijakan penindakan</p>
-    <div class="tabel-wrap"><table class="tabel">
-      <thead><tr><th class="n">Urutan</th><th>Kabupaten/Kota</th><th class="n">Terindikasi</th><th>Tindakan</th></tr></thead>
-      <tbody>@foreach($urut->take(12) as $i => $k)<tr><td class="n">{{ $i + 1 }}</td><td>{{ $k['nama'] }}</td><td class="n">{{ Format::angka($k['persen']) }}%</td><td>{{ $tindakan($i, $k) }}</td></tr>@endforeach</tbody>
-    </table></div>
-    <p class="muted kecil" style="margin-top:12px">Daerah urutan 13–24: gabungan sosialisasi dan operasi gabungan terjadwal. Selebihnya: sosialisasi dan pembinaan.</p>
+    @if($prioritas)
+      @php($zonaNama = [3 => 'Tinggi', 2 => 'Sedang', 1 => 'Rendah', 0 => 'Belum ada temuan'])
+      <p><b>Daerah prioritas adalah daerah rawan tinggi menurut data penindakan 2023–2026</b>, sama dengan halaman Peta. Hasil survei (masih simulasi) menentukan urutan dan jenis tindakannya. Usulan, belum disetujui Satpol PP.</p>
+      @foreach([['utama', count($prioritas['utama']).' daerah prioritas'], ['cek', 'Perlu diperiksa: menonjol di survei, belum rawan tinggi di data penindakan']] as [$kunci, $judul])
+        @continue(! $prioritas[$kunci])
+        <h3 style="margin:18px 0 8px;font-size:1rem">{{ $judul }}</h3>
+        <div class="tabel-wrap"><table class="tabel">
+          <thead><tr><th class="n">No</th><th>Kabupaten/Kota</th><th>Data penindakan</th><th class="n">Survei</th><th>Tindakan</th></tr></thead>
+          <tbody>@foreach($prioritas[$kunci] as $k)
+            <tr><td class="n">{{ $loop->iteration }}</td><td>{{ $k['nama'] }}</td>
+              <td>{{ $zonaNama[$k['zona']] }}<br><small class="muted">{{ Format::angka($k['pelaku']) }} pelaku</small></td>
+              <td class="n">{{ Format::angka($k['persen']) }}%</td>
+              <td>{{ $kunci === 'cek' ? 'Kumpulkan informasi lebih dulu, lalu operasi di tempat yang terindikasi' : ($k['atas'] ? 'Dua data sama-sama tinggi: penindakan terarah dan berkala, disertai pembinaan pedagang' : 'Tinggi di data penindakan saja: lanjutkan operasi pada pelaku dan jalur pasoknya, cek ulang di lapangan') }}</td></tr>
+          @endforeach</tbody>
+        </table></div>
+      @endforeach
+      <p class="muted kecil" style="margin-top:12px">@if($prioritas['sedang'])Daerah rawan sedang lainnya ({{ implode(', ', $prioritas['sedang']) }}): gabungan sosialisasi dan operasi terjadwal. @endif Selebihnya: sosialisasi dan pembinaan; pantau lewat laporan masyarakat.</p>
+    @else
+      <p class="muted">Daftar prioritas belum tersedia.</p>
+    @endif
   </section>
 </div></div>
 @endsection

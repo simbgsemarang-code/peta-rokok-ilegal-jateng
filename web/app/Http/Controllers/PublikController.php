@@ -38,7 +38,44 @@ class PublikController extends Controller
         $data = self::rekapSurvei();
         abort_unless($data, 404);
 
-        return view('publik.survei', ['r' => $data]);
+        $prioritas = null;
+        if (config('publik.tampilkan_data')) {
+            try {
+                $prioritas = self::prioritas($data['kab'], DB::select('
+                    SELECT k.kode, COALESCE(sum(r.pelanggar), 0) AS pelanggar, COALESCE(sum(r.jumlah_batang), 0) AS batang
+                    FROM ref.kabkota k LEFT JOIN penindakan.v_rekap_kabkota r ON r.kode_kab = k.kode GROUP BY k.kode'));
+            } catch (QueryException $e) {
+                report($e);
+            }
+        }
+
+        return view('publik.survei', ['r' => $data, 'prioritas' => $prioritas]);
+    }
+
+    /**
+     * Daftar prioritas penindakan (usulan): anggota utama = daerah rawan tinggi menurut data penindakan seluruh
+     * tahun (sama dengan halaman Peta); survei hanya menentukan urutan dan jenis tindakan. Daerah di 12 besar
+     * survei yang bukan rawan tinggi dicantumkan terpisah untuk diperiksa.
+     */
+    public static function prioritas(array $survei, array $rows): array
+    {
+        $zona = self::zonaRawan($rows);
+        $pelaku = array_column($rows, 'pelanggar', 'kode');
+        $kab = collect($survei)
+            ->map(fn ($k) => $k + [
+                'persen' => $k['menjual'] ? 100 * $k['indikasi'] / $k['menjual'] : 0,
+                'zona' => $zona[$k['kode']] ?? 0,
+                'pelaku' => (int) ($pelaku[$k['kode']] ?? 0),
+            ])
+            ->sortBy([['persen', 'desc'], ['bungkus', 'desc'], ['nama', 'asc']])->values();
+        $atas = $kab->where('indikasi', '>', 0)->take(12)->pluck('kode')->all();
+        $kab = $kab->map(fn ($k) => $k + ['atas' => in_array($k['kode'], $atas, true)]);
+
+        return [
+            'utama' => $kab->where('zona', 3)->values()->all(),
+            'cek' => $kab->where('zona', '!=', 3)->where('atas', true)->values()->all(),
+            'sedang' => $kab->where('zona', 2)->where('atas', false)->pluck('nama')->all(),
+        ];
     }
 
     /** Grafik ringkas penindakan (data operasi) dan hasil survei (rekap). Hanya angka gabungan. */
