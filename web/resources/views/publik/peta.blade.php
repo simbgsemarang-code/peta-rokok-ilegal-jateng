@@ -27,7 +27,12 @@
   .panel-peta .mini b { display: block; font-size: 1.1rem; color: var(--navy); font-variant-numeric: tabular-nums; }
   .panel-peta .mini span { font-size: .76rem; color: var(--muted); }
   .panel-peta .catatan-p { font-size: .8rem; color: var(--muted); line-height: 1.5; margin-top: 8px; }
-  @media (max-width: 700px) { .panel-peta { left: 62px; right: 10px; width: auto; top: 10px; } }
+  .ket-zona { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
+  .ket-zona .hitung { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+  .ket-zona .hitung div { border-radius: 9px; padding: 6px 8px; font-size: .74rem; line-height: 1.3; }
+  .ket-zona .hitung b { display: block; font-size: 1.05rem; }
+  .ket-zona .daftar { font-size: .82rem; line-height: 1.5; margin: 0; }
+  @media (max-width: 700px) { .panel-peta { left: 62px; right: 10px; width: auto; top: 10px; max-height: calc(100% - 140px); } }
 </style>
 @endpush
 @section('isi')
@@ -53,7 +58,12 @@
         <button type="button" data-dasar="satelit" aria-pressed="false">Satelit</button>
       </div>
       <label class="f" for="ukur" style="margin-top:12px">Warna wilayah menurut</label>
-      <select id="ukur"><option value="batang">Jumlah batang disita</option><option value="pelanggar">Jumlah pelaku</option><option value="operasi">Jumlah operasi</option></select>
+      <select id="ukur"><option value="zona">Klasifikasi zona rawan (usulan)</option><option value="batang" selected>Jumlah batang disita</option><option value="pelanggar">Jumlah pelaku</option><option value="operasi">Jumlah operasi</option></select>
+      <div class="ket-zona" id="ketZona" hidden>
+        <div class="hitung" id="hitungZona"></div>
+        <p class="daftar" id="daftarZona"></p>
+        <p class="catatan-p"><b>Usulan kriteria, belum disetujui Satpol PP.</b> Di antara daerah yang ada temuan, jumlah pelaku dan batang sitaan masing-masing diberi nilai 1–3 menurut sepertiga urutan. Jumlah nilai 5–6 = tinggi, 4 = sedang, 2–3 = rendah. Sifatnya relatif: daerah yang lebih sering dioperasi cenderung tampak lebih rawan.</p>
+      </div>
       <label class="cek"><input type="checkbox" id="sebaran" checked> <span>Gelembung sebaran per kecamatan</span></label>
       <p class="catatan-p">
         Gelembung berada di <b>titik tengah kecamatan</b>, bukan lokasi usaha. Kecamatan dengan kurang dari 3 pelaku diberi label "1–2" dan jumlah batangnya tidak ditampilkan. Nama, alamat, dan titik lokasi usaha tidak ditampilkan kepada publik.
@@ -73,6 +83,8 @@
   const nf = new Intl.NumberFormat('id-ID');
   const WARNA = ['#d9efec', '#8fd0c9', '#35a99f', '#0f766e', '#0a4b46'];
   const NAMA = { batang: 'batang', pelanggar: 'pelaku', operasi: 'operasi' };
+  // klasifikasi zona rawan: satu jenis warna hangat, makin gelap makin rawan
+  const ZONA = { 3: ['Rawan tinggi', '#a61b1b', '#fff'], 2: ['Rawan sedang', '#f08c3a', '#3b1d00'], 1: ['Rawan rendah', '#fde3a7', '#3b2a00'], 0: ['Belum ada temuan', '#eef1f6', '#374151'] };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const $ = id => document.getElementById(id);
 
@@ -112,25 +124,41 @@
   function hitungBatas(v) { v = v.filter(x => x > 0).sort((a, b) => a - b); if (!v.length) return []; const b = []; for (let i = 1; i <= 4; i++) b.push(v[Math.min(v.length - 1, Math.floor(i * v.length / 5))]); return [...new Set(b)]; }
   function warna(x) { if (!x) return '#eef1f6'; let k = 0; while (k < batas.length && x > batas[k]) k++; return WARNA[Math.min(k, 4)]; }
 
+  function isiZona(zona) {
+    $('ketZona').hidden = !zona;
+    if (!zona) return;
+    const daerah = z => data.features.filter(f => f.properties.zona === z).map(f => f.properties).sort((a, b) => b.pelanggar - a.pelanggar || b.batang - a.batang);
+    $('hitungZona').innerHTML = [3, 2, 1].map(z => '<div style="background:' + ZONA[z][1] + ';color:' + ZONA[z][2] + '"><b>' + daerah(z).length + '</b>' + ZONA[z][0].replace('Rawan ', '') + '</div>').join('');
+    const tinggi = daerah(3);
+    $('daftarZona').innerHTML = tinggi.length ? '<b>Rawan tinggi:</b> ' + tinggi.map(p => esc(p.nama)).join(', ') + '.' : 'Tidak ada daerah rawan tinggi.';
+  }
+
   function gambar() {
-    const ukur = $('ukur').value;
-    batas = hitungBatas(data.features.map(f => f.properties[ukur]));
+    const ukur = $('ukur').value, zona = ukur === 'zona';
+    batas = zona ? [] : hitungBatas(data.features.map(f => f.properties[ukur]));
     if (lapisan) lapisan.remove();
     lapisan = L.geoJSON({ type: 'FeatureCollection', features: data.features.filter(f => f.geometry) }, {
-      style: f => ({ fillColor: warna(f.properties[ukur]), fillOpacity: .72, color: '#ffffff', weight: 1.2 }),
+      style: f => ({ fillColor: zona ? ZONA[f.properties.zona][1] : warna(f.properties[ukur]), fillOpacity: zona ? .82 : .72, color: '#ffffff', weight: 1.2 }),
       onEachFeature: (f, l) => {
         const p = f.properties;
-        l.bindTooltip(esc(p.nama) + ': ' + nf.format(p[ukur]) + ' ' + NAMA[ukur], { sticky: true });
-        l.bindPopup('<b>' + esc(p.nama) + '</b><br>' + nf.format(p.operasi) + ' operasi · ' + nf.format(p.pelanggar) + ' pelaku<br>' + nf.format(p.batang) + ' batang');
+        l.bindTooltip(esc(p.nama) + ': ' + (zona ? ZONA[p.zona][0] + ' · ' + nf.format(p.pelanggar) + ' pelaku, ' + nf.format(p.batang) + ' batang' : nf.format(p[ukur]) + ' ' + NAMA[ukur]), { sticky: true });
+        l.bindPopup('<b>' + esc(p.nama) + '</b><br>' + ZONA[p.zona][0] + ' (usulan)<br>' + nf.format(p.operasi) + ' operasi · ' + nf.format(p.pelanggar) + ' pelaku<br>' + nf.format(p.batang) + ' batang');
         l.on({ mouseover: e => e.target.setStyle({ weight: 2.6, color: '#14274a' }), mouseout: e => lapisan.resetStyle(e.target) });
       }
     }).addTo(peta);
     lapisan.bringToBack();
     if (!sudahPas) { peta.fitBounds(DARATAN, { padding: [10, 10] }); sudahPas = true; }
-    let h = '<b>' + NAMA[ukur] + ' per kab/kota</b><br><i style="background:#eef1f6"></i>0<br>', awal = 1;
-    batas.forEach((b, k) => { h += '<i style="background:' + WARNA[k] + '"></i>' + nf.format(awal) + '–' + nf.format(b) + '<br>'; awal = b + 1; });
-    h += '<i style="background:' + WARNA[Math.min(batas.length, 4)] + '"></i>≥ ' + nf.format(awal);
+    let h;
+    if (zona) {
+      h = '<b>zona rawan (usulan)</b><br>' + [3, 2, 1, 0].map(z => '<i style="background:' + ZONA[z][1] + '"></i>' + ZONA[z][0]).join('<br>');
+    } else {
+      let awal = 1;
+      h = '<b>' + NAMA[ukur] + ' per kab/kota</b><br><i style="background:#eef1f6"></i>0<br>';
+      batas.forEach((b, k) => { h += '<i style="background:' + WARNA[k] + '"></i>' + nf.format(awal) + '–' + nf.format(b) + '<br>'; awal = b + 1; });
+      h += '<i style="background:' + WARNA[Math.min(batas.length, 4)] + '"></i>≥ ' + nf.format(awal);
+    }
     $('legP').innerHTML = h;
+    isiZona(zona);
   }
 
   function gambarSebaran() {
@@ -138,7 +166,7 @@
     if (!$('sebaran').checked) return;
     sebaran.forEach(s => {
       const n = s.pelanggar === null ? 1.5 : s.pelanggar, kecil = innerWidth <= 700;   // gelembung lebih kecil di ponsel
-      const m = L.circleMarker([s.lat, s.lon], { radius: Math.min(kecil ? 16 : 26, (kecil ? 3.5 : 5) + (kecil ? 2.1 : 3.2) * Math.sqrt(n)), color: '#fff', weight: kecil ? 1.2 : 1.6, fillColor: '#b45309', fillOpacity: .82 });
+      const m = L.circleMarker([s.lat, s.lon], { radius: Math.min(kecil ? 16 : 26, (kecil ? 3.5 : 5) + (kecil ? 2.1 : 3.2) * Math.sqrt(n)), ...($('ukur').value === 'zona' ? { color: '#14274a', weight: 1.4, fillColor: '#fff', fillOpacity: .3 } : { color: '#fff', weight: kecil ? 1.2 : 1.6, fillColor: '#b45309', fillOpacity: .82 }) });
       m.bindTooltip('Kec. ' + esc(s.kecamatan) + ': ' + esc(s.label) + ' pelaku', { sticky: true });
       m.bindPopup('<b>Kec. ' + esc(s.kecamatan) + '</b><br>' + esc(s.kab) + '<br>' + esc(s.label) + ' pelaku ditemukan melanggar' +
         (s.batang === null ? '' : '<br>' + nf.format(s.batang) + ' batang') +
@@ -166,7 +194,7 @@
     isiStat(); muat();
   }));
   document.querySelectorAll('#dasar button').forEach(b => b.addEventListener('click', () => pilihDasar(b.dataset.dasar)));
-  $('ukur').addEventListener('change', () => data && gambar());
+  $('ukur').addEventListener('change', () => { if (data) { gambar(); gambarSebaran(); } });
   $('sebaran').addEventListener('change', gambarSebaran);
   muat();
 })();

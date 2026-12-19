@@ -164,7 +164,7 @@ class PublikController extends Controller
         abort_unless(config('publik.tampilkan_data'), 404);
         $tahun = $request->integer('tahun') ?: null;
 
-        return response()->json(Cache::remember('publik.kabkota.'.($tahun ?: 'semua'), 300, function () use ($tahun) {
+        return response()->json(Cache::remember('publik.kabkota2.'.($tahun ?: 'semua'), 300, function () use ($tahun) {
             try {
                 $rows = DB::select('
                     SELECT k.kode, k.nama, ST_AsGeoJSON(ST_SimplifyPreserveTopology(k.geom, 0.003), 4) AS geom,
@@ -179,15 +179,44 @@ class PublikController extends Controller
                 return ['type' => 'FeatureCollection', 'features' => [], 'galat' => 'Data peta belum tersedia.'];
             }
 
+            $zona = self::zonaRawan($rows);
+
             return [
                 'type' => 'FeatureCollection',
                 'features' => array_map(fn ($r) => [
                     'type' => 'Feature',
                     'geometry' => $r->geom ? json_decode($r->geom) : null,
-                    'properties' => ['kode' => $r->kode, 'nama' => $r->nama, 'operasi' => (int) $r->operasi, 'pelanggar' => (int) $r->pelanggar, 'batang' => (int) $r->batang],
+                    'properties' => ['kode' => $r->kode, 'nama' => $r->nama, 'operasi' => (int) $r->operasi, 'pelanggar' => (int) $r->pelanggar, 'batang' => (int) $r->batang, 'zona' => $zona[$r->kode]],
                 ], $rows),
             ];
         }));
+    }
+
+    /**
+     * Klasifikasi zona rawan per kab/kota (usulan, belum disetujui Satpol PP). Di antara daerah yang ada temuan,
+     * jumlah pelaku dan jumlah batang masing-masing diberi nilai 1–3 menurut sepertiga urutan; jumlah nilai
+     * 5–6 = 3 (tinggi), 4 = 2 (sedang), 2–3 = 1 (rendah). 0 = belum ada temuan. Relatif terhadap tahun yang dipilih.
+     */
+    public static function zonaRawan(array $rows): array
+    {
+        $ada = array_values(array_filter($rows, fn ($r) => (int) $r->pelanggar > 0));
+        $nilai = function (string $kunci, int $x) use ($ada): int {
+            $dibawah = count(array_filter($ada, fn ($r) => (int) $r->$kunci < $x));
+
+            return 1 + intdiv(3 * $dibawah, count($ada));
+        };
+        $zona = [];
+        foreach ($rows as $r) {
+            if ((int) $r->pelanggar <= 0) {
+                $zona[$r->kode] = 0;
+
+                continue;
+            }
+            $total = $nilai('pelanggar', (int) $r->pelanggar) + $nilai('batang', (int) $r->batang);
+            $zona[$r->kode] = $total >= 5 ? 3 : ($total === 4 ? 2 : 1);
+        }
+
+        return $zona;
     }
 
     /** Unduh CSV angka teragregat kab/kota per tahun. */
