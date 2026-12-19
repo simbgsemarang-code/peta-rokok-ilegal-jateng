@@ -31,11 +31,18 @@
     </div>
     @if(config('publik.tampilkan_data'))
     <div class="kartu-peta" id="kartuPeta">
-      <h3>Hasil penindakan per kabupaten/kota</h3>
-      <div class="muted kecil">Jumlah batang rokok ilegal yang disita{{ $ringkas['tahun_awal'] ? ', '.$ringkas['tahun_awal'].'–'.$ringkas['tahun_akhir'] : '' }}</div>
+      @if($survei)
+      <div class="pilih-peta" role="group" aria-label="Pilih jenis peta">
+        <button type="button" data-peta="tindak" aria-pressed="true">Penindakan</button>
+        <button type="button" data-peta="survei" aria-pressed="false">Hasil survei</button>
+      </div>
+      @endif
+      <h3 id="judulMini">Hasil penindakan per kabupaten/kota</h3>
+      <div class="muted kecil" id="ketMini">Jumlah batang rokok ilegal yang disita{{ $ringkas['tahun_awal'] ? ', '.$ringkas['tahun_awal'].'–'.$ringkas['tahun_akhir'] : '' }}</div>
       <svg id="petaMini" viewBox="0 0 1000 640" role="img" aria-label="Peta Jawa Tengah menurut jumlah batang rokok ilegal yang disita per kabupaten/kota"></svg>
       <div class="tip" id="tipMini" aria-live="polite">Arahkan kursor ke wilayah.</div>
-      <div class="skala"><span>sedikit</span><i style="background:#d9efec"></i><i style="background:#8fd0c9"></i><i style="background:#35a99f"></i><i style="background:#0f766e"></i><i style="background:#0a4b46"></i><span>banyak</span></div>
+      <div class="skala" id="skalaMini"><span>sedikit</span><i style="background:#d9efec"></i><i style="background:#8fd0c9"></i><i style="background:#35a99f"></i><i style="background:#0f766e"></i><i style="background:#0a4b46"></i><span>banyak</span></div>
+      @if($survei)<a class="lanjut-mini" id="lanjutMini" href="{{ route('survei.publik') }}" hidden>Lihat hasil survei lengkap →</a>@endif
     </div>
     @endif
   </div>
@@ -154,6 +161,9 @@
   const nf = new Intl.NumberFormat('id-ID');
   const svg = document.getElementById('petaMini'), tip = document.getElementById('tipMini');
   const WARNA = ['#d9efec', '#8fd0c9', '#35a99f', '#0f766e', '#0a4b46'];
+  // warna peta survei sengaja berbeda agar tidak tertukar dengan data penindakan
+  const WARNA_SURVEI = ['#fdecd2', '#fbcf8f', '#f0a04b', '#cc6f1d', '#8f4a0d'];
+  const SURVEI = @json($survei ? collect($survei['kab'])->keyBy('kode')->map(fn ($k) => ['menjual' => $k['menjual'], 'indikasi' => $k['indikasi']]) : null);
   fetch('{{ route('publik.kabkota') }}', { headers: { Accept: 'application/json' } }).then(r => r.json()).then(j => {
     const fit = j.features.filter(f => f.geometry);
     if (!fit.length) { document.getElementById('kartuPeta').style.display = 'none'; return; }
@@ -177,11 +187,47 @@
       const el = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       el.setAttribute('d', d); el.setAttribute('fill', warna(f.properties.batang)); el.setAttribute('fill-rule', 'evenodd');
       const teks = f.properties.nama + ': ' + nf.format(f.properties.operasi) + ' operasi · ' + nf.format(f.properties.batang) + ' batang';
-      el.addEventListener('mouseenter', () => tip.textContent = teks); el.addEventListener('focus', () => tip.textContent = teks);
+      el.dataset.teks = el.dataset.tindak = teks; el.dataset.warnaTindak = warna(f.properties.batang);
+      const sv = SURVEI && SURVEI[f.properties.kode];
+      if (sv && sv.menjual) {
+        const persen = 100 * sv.indikasi / sv.menjual;
+        el.dataset.survei = f.properties.nama + ': ' + nf.format(Math.round(persen)) + '% outlet terindikasi (' + sv.indikasi + ' dari ' + sv.menjual + ') · simulasi';
+        el.dataset.warnaSurvei = persen <= 0 ? '#eef1f6' : WARNA_SURVEI[Math.min(4, Math.floor(persen / 10))];
+      } else {
+        el.dataset.survei = f.properties.nama + ': belum ada data survei';
+        el.dataset.warnaSurvei = '#eef1f6';
+      }
+      const tunjuk = () => tip.textContent = el.dataset.teks;
+      el.addEventListener('mouseenter', tunjuk); el.addEventListener('focus', tunjuk); el.addEventListener('click', tunjuk);
       el.setAttribute('tabindex', '0'); el.setAttribute('aria-label', teks);
       svg.appendChild(el);
     });
+    ganti(document.querySelector('.pilih-peta [aria-pressed="true"]')?.dataset.peta || 'tindak');
   }).catch(() => { document.getElementById('kartuPeta').style.display = 'none'; });
+
+  // tombol pindah antara peta penindakan dan peta hasil survei
+  const tombol = [...document.querySelectorAll('.pilih-peta button')];
+  const el_ = id => document.getElementById(id);
+  const AWAL = { judul: el_('judulMini').textContent, ket: el_('ketMini').textContent, skala: el_('skalaMini').innerHTML };
+  function ganti(mode) {
+    if (!tombol.length) return;
+    const s = mode === 'survei';
+    tombol.forEach(b => b.setAttribute('aria-pressed', b.dataset.peta === mode ? 'true' : 'false'));
+    el_('judulMini').textContent = s ? 'Hasil survei per kabupaten/kota' : AWAL.judul;
+    el_('ketMini').innerHTML = s ? '<b class="cap-simulasi">SIMULASI</b> Persentase outlet terindikasi, dari data dummy' : AWAL.ket;
+    el_('skalaMini').innerHTML = s
+      ? '<span>rendah</span>' + WARNA_SURVEI.map(w => '<i style="background:' + w + '"></i>').join('') + '<span>40% ke atas</span>'
+      : AWAL.skala;
+    el_('lanjutMini').hidden = !s;
+    svg.setAttribute('aria-label', 'Peta Jawa Tengah menurut ' + (s ? 'persentase outlet terindikasi pada survei (simulasi)' : 'jumlah batang rokok ilegal yang disita') + ' per kabupaten/kota');
+    svg.querySelectorAll('path').forEach(p => {
+      p.setAttribute('fill', s ? p.dataset.warnaSurvei : p.dataset.warnaTindak);
+      p.dataset.teks = s ? p.dataset.survei : p.dataset.tindak;
+      p.setAttribute('aria-label', p.dataset.teks);
+    });
+    tip.textContent = 'Arahkan kursor ke wilayah.';
+  }
+  tombol.forEach(b => b.addEventListener('click', () => ganti(b.dataset.peta)));
 })();
 </script>
 @endpush

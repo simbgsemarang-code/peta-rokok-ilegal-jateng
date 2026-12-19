@@ -97,6 +97,12 @@ p { margin: 0 0 1em; }
 .lencana { display: inline-block; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25); color: #e7f0fb; padding: 4px 14px; border-radius: 999px; font-size: .85rem; margin-bottom: 18px; }
 .kartu-peta { background: rgba(255,255,255,.96); border-radius: 18px; padding: 16px 16px 12px; color: var(--ink); box-shadow: 0 18px 50px rgba(0,0,0,.28); }
 .kartu-peta h3 { font-size: .98rem; margin-bottom: 2px; }
+.pilih-peta { display: flex; gap: 4px; padding: 4px; margin-bottom: 10px; background: var(--bg); border-radius: 10px; }
+.pilih-peta button { flex: 1; border: 0; border-radius: 7px; padding: 8px 10px; background: transparent; color: var(--navy); font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; }
+.pilih-peta button[aria-pressed="true"] { background: var(--navy); color: #fff; }
+.cap-simulasi { display: inline-block; background: var(--merah); color: #fff; border-radius: 5px; padding: 0 7px; font-size: .7rem; letter-spacing: .04em; vertical-align: 1px; }
+.lanjut-mini { display: inline-block; margin-top: 6px; font-size: .82rem; font-weight: 700; }
+.lanjut-mini[hidden] { display: none; }
 .kartu-peta svg { width: 100%; height: auto; display: block; margin: 6px 0 2px; }
 .kartu-peta svg path { stroke: #fff; stroke-width: .6; transition: opacity .15s; }
 .kartu-peta svg path:hover { opacity: .75; }

@@ -17,7 +17,7 @@ class PublikController extends Controller
 {
     public function beranda()
     {
-        return view('publik.beranda', ['ringkas' => $this->ringkas()]);
+        return view('publik.beranda', ['ringkas' => $this->ringkas(), 'survei' => self::rekapSurvei()]);
     }
 
     /**
