@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Situs publik: beranda, informasi, dan data penindakan teragregat per kab/kota.
@@ -16,6 +18,27 @@ class PublikController extends Controller
     public function beranda()
     {
         return view('publik.beranda', ['ringkas' => $this->ringkas()]);
+    }
+
+    /**
+     * Rekap hasil survei per kab/kota dari storage/app/private/survei/rekap_simulasi.json.
+     * null bila berkas tidak ada, atau belum dibuka untuk publik ("publik": false) dan pengunjung belum masuk.
+     */
+    public static function rekapSurvei(): ?array
+    {
+        $isi = Storage::disk('local')->get('survei/rekap_simulasi.json');
+        $data = $isi ? json_decode($isi, true) : null;
+
+        return $data && (($data['publik'] ?? false) || Auth::check()) ? $data : null;
+    }
+
+    /** Hasil survei menurut butir KAK: angka gabungan per kab/kota, tanpa titik lokasi. */
+    public function survei()
+    {
+        $data = self::rekapSurvei();
+        abort_unless($data, 404);
+
+        return view('publik.survei', ['r' => $data]);
     }
 
     public function tentang()

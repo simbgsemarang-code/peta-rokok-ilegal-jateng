@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Route;
 // ---- Situs publik (tanpa login): hanya informasi dan angka teragregat per kab/kota ----
 Route::get('/', [PublikController::class, 'beranda'])->name('beranda');
 Route::get('/tentang', [PublikController::class, 'tentang'])->name('tentang');
+Route::get('/hasil-survei', [PublikController::class, 'survei'])->name('survei.publik');
 Route::get('/kenali-rokok-ilegal', [PublikController::class, 'kenali'])->name('kenali');
 Route::get('/data', [PublikController::class, 'data'])->name('data');
 Route::get('/peta-publik', [PublikController::class, 'peta'])->name('peta.publik');

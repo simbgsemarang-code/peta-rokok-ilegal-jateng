@@ -1,0 +1,189 @@
+@extends('layouts.publik')
+@section('judul', 'Hasil Survei (Simulasi)')
+@section('deskripsi', 'Tampilan hasil survei pemetaan peredaran rokok ilegal per kabupaten/kota menurut butir Kerangka Acuan Kegiatan. Angka simulasi.')
+@use('App\Support\Format')
+@php
+  $j = $r['jumlah'];
+  $p = $j['menjual'] ? $j['indikasi'] / $j['menjual'] : 0;
+  $bbar = $j['indikasi'] ? $j['bungkus'] / $j['indikasi'] : 0;
+  $urut = collect($r['kab'])
+      ->map(fn ($k) => $k + ['persen' => $k['menjual'] ? 100 * $k['indikasi'] / $k['menjual'] : 0])
+      ->sortBy([['persen', 'desc'], ['bungkus', 'desc'], ['nama', 'asc']])->values();
+  $tindakan = fn (int $i, array $k) => $k['indikasi'] === 0 || $i >= 24
+      ? 'Sosialisasi dan pembinaan; pantau lewat laporan masyarakat'
+      : ($i < 12 ? 'Penindakan terarah dan berkala, disertai pembinaan pedagang' : 'Gabungan sosialisasi dan operasi gabungan terjadwal');
+@endphp
+@push('kepala')
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+  .sv-simulasi{background:var(--merah);color:#fff;font-weight:700;text-align:center;padding:10px 16px}
+  .sv-daftar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:30px}
+  .sv-daftar a{background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:.9rem;text-decoration:none}
+  .sv-bagian{margin-bottom:46px;scroll-margin-top:90px}
+  .sv-bagian h2{margin:0 0 4px}
+  .sv-kak{color:var(--teal);font-weight:700;font-size:.85rem;margin:0 0 14px}
+  .sv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:20px;align-items:start}
+  .sv-kartu{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;min-width:0}
+  .sv-kartu h3{margin:0 0 12px;font-size:1rem}
+  .sv-kartu .tabel,#rawan .tabel{min-width:0}
+  .sv-kartu .tabel th{white-space:normal}
+  .sv-kartu .tabel th,.sv-kartu .tabel td{padding:8px 10px}
+  .sv-cap{display:inline-block;vertical-align:middle;margin-left:10px;background:var(--merah);color:#fff;border-radius:6px;padding:2px 9px;font-size:.75rem;font-weight:700;letter-spacing:.04em}
+  .sv-kartu h3 small{color:var(--muted);font-weight:400}
+  .sv-bt{display:grid;grid-template-columns:minmax(110px,1fr) 1fr 48px;gap:10px;align-items:center;font-size:.9rem;margin-bottom:8px}
+  .sv-bt .bar{height:14px;background:var(--bg);border-radius:6px;overflow:hidden}
+  .sv-bt .bar i{display:block;height:100%;background:var(--teal)}
+  .sv-bt b{text-align:right;font-variant-numeric:tabular-nums}
+  #petaSurvei{height:520px;border-radius:var(--r);border:1px solid var(--line);background:#dbe7f0;isolation:isolate}
+  .sv-isian{display:flex;flex-wrap:wrap;gap:16px;margin:14px 0}
+  .sv-isian label{display:block;font-size:.82rem;font-weight:700;color:var(--navy);margin-bottom:3px}
+  .sv-isian input{padding:9px 12px;border-radius:9px;border:1px solid #c9d0dc;font:inherit;width:260px;max-width:100%}
+  @media (max-width:560px){
+    .sv-kartu{padding:14px 10px}
+    .sv-kartu .tabel,#rawan .tabel{font-size:.8rem}
+    .sv-kartu .tabel th,.sv-kartu .tabel td,#rawan .tabel th,#rawan .tabel td{padding:7px 5px;white-space:normal}
+    #petaSurvei{height:380px}
+  }
+</style>
+@endpush
+
+@section('isi')
+<div class="sv-simulasi">SIMULASI: semua angka berasal dari data dummy, bukan hasil survei lapangan. Jangan dikutip atau diedarkan.</div>
+<section class="judul-hal"><div class="wadah"><h1>Hasil survei</h1><p>Contoh tampilan hasil yang diharapkan Kerangka Acuan Kegiatan, per kabupaten/kota di Jawa Tengah.</p></div></section>
+<div class="isi"><div class="wadah">
+  @unless($r['publik'])
+    <div class="kotak emas"><p>Halaman ini <b>hanya terlihat oleh petugas yang sudah masuk</b>. Pengunjung umum belum dapat membukanya.</p></div>
+  @endunless
+
+  <nav class="sv-daftar" aria-label="Isi halaman">
+    <a href="#data">Data terkumpul</a><a href="#rawan">Zona rawan</a><a href="#pola">Pola penjualan</a><a href="#pasok">Rantai pasok</a>
+    <a href="#rugi">Potensi kerugian</a><a href="#kebijakan">Pengaruh sosialisasi</a><a href="#tindak">Rekomendasi</a>
+  </nav>
+
+  <section class="sv-bagian" id="data">
+    <h2>Data terkumpul<span class="sv-cap">SIMULASI</span></h2>
+    <p class="sv-kak">KAK Bab III butir 1: data peredaran rokok ilegal di 35 kabupaten/kota terinventarisasi</p>
+    <div class="angka-grid">
+      <div class="angka"><b>{{ Format::angka($j['outlet']) }}</b><span>outlet diobservasi</span></div>
+      <div class="angka"><b>{{ Format::angka($j['indikasi']) }}</b><span>outlet terindikasi ({{ Format::angka(100 * $p, 1) }}%)</span></div>
+      <div class="angka"><b>{{ Format::angka($j['bersedia']) }}</b><span>pedagang bersedia diwawancarai dari {{ Format::angka($j['pedagang']) }}</span></div>
+      <div class="angka"><b>{{ Format::angka($j['konsumen']) }}</b><span>konsumen diwawancarai</span></div>
+    </div>
+    <p class="muted kecil" style="margin-top:12px">"Terindikasi" berarti terlihat produk tanpa pita cukai atau dengan pita tidak wajar (O6). Itu indikasi awal yang perlu diverifikasi, bukan penetapan pelanggaran.</p>
+  </section>
+
+  <section class="sv-bagian" id="rawan">
+    <h2>Zona rawan per kabupaten/kota<span class="sv-cap">SIMULASI</span></h2>
+    <p class="sv-kak">KAK Bab II butir 2: memetakan zona rawan (hotspot) dan titik potensi</p>
+    <div class="data-peta">
+      <div id="petaSurvei" role="application" aria-label="Peta persentase outlet terindikasi per kabupaten/kota (simulasi)"></div>
+      <div class="tabel-wrap" style="max-height:520px;overflow:auto">
+        <table class="tabel">
+          <thead><tr><th>Kabupaten/Kota</th><th class="n">Outlet</th><th class="n">Terindikasi</th><th class="n">%</th></tr></thead>
+          <tbody>@foreach($urut as $k)<tr><td>{{ $k['nama'] }}</td><td class="n">{{ $k['menjual'] }}</td><td class="n">{{ $k['indikasi'] }}</td><td class="n">{{ Format::angka($k['persen']) }}%</td></tr>@endforeach</tbody>
+        </table>
+      </div>
+    </div>
+    <p class="muted kecil">Sampel per kabupaten/kota hanya belasan outlet, jadi persentasenya indikatif. Titik lokasi tidak ditampilkan di situs publik; hanya petugas yang dapat melihatnya di aplikasi.</p>
+  </section>
+
+  <section class="sv-bagian" id="pola">
+    <h2>Pola dan model penjualan<span class="sv-cap">SIMULASI</span></h2>
+    <p class="sv-kak">KAK Bab II butir 1: menganalisis pola dan model penjualan rokok ilegal</p>
+    <div class="sv-grid">
+      @foreach($r['pola'] as $s) @include('publik._sebaran', ['s' => $s]) @endforeach
+      @foreach($r['jual'] as $s) @include('publik._sebaran', ['s' => $s]) @endforeach
+      @foreach($r['beli'] as $s) @include('publik._sebaran', ['s' => $s]) @endforeach
+    </div>
+  </section>
+
+  <section class="sv-bagian" id="pasok">
+    <h2>Rantai pasok<span class="sv-cap">SIMULASI</span></h2>
+    <p class="sv-kak">KAK Bab II butir 1: menganalisis rantai pasok</p>
+    <div class="sv-grid">@foreach($r['pasok'] as $s) @include('publik._sebaran', ['s' => $s]) @endforeach</div>
+    <p class="muted kecil" style="margin-top:12px">Asal daerah pemasok dan jalur distribusi belum ditanyakan di instrumen, sehingga belum dapat dipetakan.</p>
+  </section>
+
+  <section class="sv-bagian" id="rugi">
+    <h2>Potensi kerugian penerimaan negara<span class="sv-cap">SIMULASI</span></h2>
+    <p class="sv-kak">KAK Bab II butir 3: menghitung dan mengestimasi potensi kerugian</p>
+    <div class="angka-grid">
+      <div class="angka"><b>{{ Format::angka(100 * $p, 1) }}%</b><span>outlet penjual yang terindikasi</span></div>
+      <div class="angka"><b>{{ Format::angka($bbar, 1) }}</b><span>bungkus terlihat per outlet terindikasi</span></div>
+      <div class="angka"><b>{{ Format::angka($j['bungkus'] * 16 * 52) }}</b><span>batang per tahun pada outlet sampel saja</span></div>
+    </div>
+    <div class="sv-kartu" style="margin-top:20px">
+      <h3>Hitung perkiraan se-Jawa Tengah</h3>
+      <p>Angka rupiah belum dapat ditampilkan karena jumlah outlet penjual rokok dan tarif belum tersedia. Isi keduanya untuk mencoba hitungannya.</p>
+      <div class="sv-isian">
+        <div><label for="sv_outlet">Jumlah outlet penjual rokok se-Jawa Tengah</label><input id="sv_outlet" type="number" min="0" inputmode="numeric"></div>
+        <div><label for="sv_tarif">Kerugian per batang (Rp): cukai dan pajak</label><input id="sv_tarif" type="number" min="0" inputmode="decimal"></div>
+      </div>
+      <p><b id="sv_hasil">Isi kedua kotak di atas.</b></p>
+      <p class="muted kecil">Rumus yang disederhanakan dan belum disetujui Satpol PP: outlet × proporsi terindikasi × bungkus per outlet × 52 minggu × 16 batang, dengan anggapan jumlah yang terlihat terjual dalam seminggu.</p>
+    </div>
+  </section>
+
+  <section class="sv-bagian" id="kebijakan">
+    <h2>Pengaruh sosialisasi<span class="sv-cap">SIMULASI</span></h2>
+    <p class="sv-kak">KAK Bab II butir 5: pengaruh kebijakan pemerintah daerah terhadap peredaran rokok ilegal</p>
+    <div class="tabel-wrap"><table class="tabel">
+      <thead><tr><th>Kelompok</th><th class="n">Pedagang</th><th class="n">Outletnya terindikasi</th><th class="n">Konsumen</th><th class="n">Pernah membeli</th></tr></thead>
+      <tbody>@foreach($r['kebijakan'] as $k)<tr><td>{{ $k['kelompok'] }}</td><td class="n">{{ Format::angka($k['pedagang_n']) }}</td><td class="n">{{ $k['pedagang_n'] ? Format::angka(100 * $k['pedagang_indikasi'] / $k['pedagang_n'], 1).'%' : '–' }}</td><td class="n">{{ Format::angka($k['konsumen_n']) }}</td><td class="n">{{ $k['konsumen_n'] ? Format::angka(100 * $k['konsumen_pernah'] / $k['konsumen_n'], 1).'%' : '–' }}</td></tr>@endforeach</tbody>
+    </table></div>
+    <p class="muted kecil" style="margin-top:12px">Satu kali survei hanya menunjukkan hubungan, bukan sebab-akibat, dan belum menunjukkan penurunan dari waktu ke waktu.</p>
+  </section>
+
+  <section class="sv-bagian" id="tindak">
+    <h2>Rekomendasi penindakan: 12 daerah prioritas<span class="sv-cap">SIMULASI</span></h2>
+    <p class="sv-kak">KAK Bab IX butir 1e: menyusun rekomendasi kebijakan penindakan</p>
+    <div class="tabel-wrap"><table class="tabel">
+      <thead><tr><th class="n">Urutan</th><th>Kabupaten/Kota</th><th class="n">Terindikasi</th><th>Tindakan</th></tr></thead>
+      <tbody>@foreach($urut->take(12) as $i => $k)<tr><td class="n">{{ $i + 1 }}</td><td>{{ $k['nama'] }}</td><td class="n">{{ Format::angka($k['persen']) }}%</td><td>{{ $tindakan($i, $k) }}</td></tr>@endforeach</tbody>
+    </table></div>
+    <p class="muted kecil" style="margin-top:12px">Daerah urutan 13–24: gabungan sosialisasi dan operasi gabungan terjadwal. Selebihnya: sosialisasi dan pembinaan.</p>
+  </section>
+</div></div>
+@endsection
+
+@push('skrip')
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+(function () {
+  const nf = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
+  const P = @json($p), BBAR = @json($bbar);
+  const hitung = () => {
+    const o = Number(document.getElementById('sv_outlet').value), t = Number(document.getElementById('sv_tarif').value);
+    const batang = o * P * BBAR * 52 * 16;
+    document.getElementById('sv_hasil').textContent = o > 0 && t > 0
+      ? 'SIMULASI: sekitar ' + nf.format(batang) + ' batang per tahun, potensi kerugian Rp' + nf.format(batang * t) + ' per tahun.'
+      : 'Isi kedua kotak di atas.';
+  };
+  ['sv_outlet', 'sv_tarif'].forEach(id => document.getElementById(id).addEventListener('input', hitung));
+
+  if (!window.L) return;
+  const DATA = @json($urut->keyBy('kode'));
+  const WARNA = ['#d9efec', '#8fd0c9', '#35a99f', '#0f766e', '#0a4b46'];
+  const warna = x => x <= 0 ? '#eef1f6' : WARNA[Math.min(4, Math.floor(x / 10))];
+  const peta = L.map('petaSurvei', { scrollWheelZoom: false }).fitBounds([[-8.35, 108.5], [-6.4, 111.75]]);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 14, attribution: '&copy; OpenStreetMap' }).addTo(peta);
+  const leg = L.control({ position: 'bottomleft' });
+  leg.onAdd = () => {
+    const d = L.DomUtil.create('div', 'legenda-p');
+    d.innerHTML = '<b>% terindikasi (simulasi)</b><br>' + [['#eef1f6', '0'], [WARNA[0], 'di bawah 10'], [WARNA[1], '10–19'], [WARNA[2], '20–29'], [WARNA[3], '30–39'], [WARNA[4], '40 ke atas']]
+      .map(([w, t]) => '<i style="background:' + w + '"></i>' + t).join('<br>');
+    return d;
+  };
+  leg.addTo(peta);
+  fetch(@json(route('publik.kabkota')), { headers: { Accept: 'application/json' } }).then(x => x.json()).then(g => {
+    L.geoJSON({ type: 'FeatureCollection', features: g.features.filter(f => f.geometry) }, {
+      style: f => ({ fillColor: warna((DATA[f.properties.kode] || {}).persen || 0), fillOpacity: .8, color: '#fff', weight: 1 }),
+      onEachFeature: (f, l) => {
+        const k = DATA[f.properties.kode];
+        if (k) l.bindTooltip(k.nama + ': ' + k.indikasi + ' dari ' + k.menjual + ' outlet terindikasi (' + nf.format(k.persen) + '%) · simulasi', { sticky: true });
+      }
+    }).addTo(peta);
+  });
+})();
+</script>
+@endpush
