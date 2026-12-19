@@ -32,6 +32,9 @@
   .ket-zona .hitung div { border-radius: 9px; padding: 6px 8px; font-size: .74rem; line-height: 1.3; }
   .ket-zona .hitung b { display: block; font-size: 1.05rem; }
   .ket-zona .daftar { font-size: .82rem; line-height: 1.5; margin: 0; }
+  .cap-sv { background: #fdecec; border: 1px solid var(--merah); color: #7f1d1d; border-radius: 9px; padding: 7px 10px; font-size: .8rem; line-height: 1.45; margin-bottom: 2px; }
+  .daftar-sv { margin: 10px 0 0; padding-left: 20px; font-size: .84rem; line-height: 1.6; }
+  .pilih-mode { margin-bottom: 10px; }
   @media (max-width: 700px) { .panel-peta { left: 62px; right: 10px; width: auto; top: 10px; max-height: calc(100% - 140px); } }
 </style>
 @endpush
@@ -40,8 +43,23 @@
 <div class="peta-penuh" id="penuh">
   <div id="petaFull" role="application" aria-label="Peta hasil penindakan rokok ilegal Jawa Tengah"></div>
   <details class="panel-peta" id="panelPeta" open>
-    <summary>Peta penindakan</summary>
+    <summary><span id="judulPanel">Peta penindakan</span></summary>
     <div class="isi-panel">
+      @if($survei)
+      <div class="seg dua pilih-mode" id="mode" role="group" aria-label="Pilih jenis peta">
+        <button type="button" data-mode="tindak" aria-pressed="true">Penindakan</button>
+        <button type="button" data-mode="survei" aria-pressed="false">Hasil survei</button>
+      </div>
+      @php $jml = $survei['jumlah']; @endphp
+      <div class="hanya-survei" hidden>
+        <p class="cap-sv"><b>SIMULASI.</b> Angka survei dari data dummy, bukan hasil lapangan. Jangan dikutip.</p>
+        <div class="mini">
+          <div><b>{{ Format::angka($jml['outlet']) }}</b><span>outlet diobservasi</span></div>
+          <div><b>{{ Format::angka($jml['menjual'] ? 100 * $jml['indikasi'] / $jml['menjual'] : 0, 1) }}%</b><span>terindikasi ({{ Format::angka($jml['indikasi']) }} outlet)</span></div>
+        </div>
+      </div>
+      @endif
+      <div class="hanya-tindak">
       <div class="mini">
         <div><b id="statPel">{{ $ringkas['pelanggar'] ? Format::angka($ringkas['pelanggar']) : '–' }}</b><span>pelaku ditemukan melanggar</span></div>
         <div><b id="statBtg">{{ $ringkas['batang'] ? Format::angka($ringkas['batang']) : '–' }}</b><span>batang disita</span></div>
@@ -52,11 +70,23 @@
         <button type="button" data-tahun="" aria-pressed="true">Semua</button>
         @foreach($daftarTahun as $t)<button type="button" data-tahun="{{ $t }}" aria-pressed="false">{{ $t }}</button>@endforeach
       </div>
+      </div>
       <span class="f" id="lblDasar" style="display:block;font-size:.78rem;font-weight:700;color:var(--navy);margin:12px 0 5px">Peta dasar</span>
       <div class="seg dua" id="dasar" role="group" aria-labelledby="lblDasar">
         <button type="button" data-dasar="osm" aria-pressed="true">OSM</button>
         <button type="button" data-dasar="satelit" aria-pressed="false">Satelit</button>
       </div>
+      @if($survei)
+      <div class="hanya-survei" hidden>
+        <label class="f" for="ukurSv" style="margin-top:12px">Warna wilayah menurut</label>
+        <select id="ukurSv"><option value="indikasi" selected>Persentase outlet terindikasi</option><option value="polos">Persentase outlet rokok polos</option><option value="bungkus">Jumlah bungkus terlihat</option></select>
+        <b style="display:block;margin-top:10px;font-size:.82rem;color:var(--navy)">Lima daerah tertinggi</b>
+        <ol class="daftar-sv" id="daftarSv"></ol>
+        <p class="catatan-p">Angka gabungan per kabupaten/kota. Sampel tiap daerah hanya belasan outlet, jadi persentasenya indikatif. Titik lokasi tidak ditampilkan kepada publik.</p>
+        <p class="catatan-p"><a href="{{ route('survei.publik') }}"><b>Lihat hasil survei lengkap →</b></a></p>
+      </div>
+      @endif
+      <div class="hanya-tindak">
       <label class="f" for="ukur" style="margin-top:12px">Warna wilayah menurut</label>
       <select id="ukur"><option value="zona">Klasifikasi zona rawan (usulan)</option><option value="batang" selected>Jumlah batang disita</option><option value="pelanggar">Jumlah pelaku</option><option value="operasi">Jumlah operasi</option></select>
       <div class="ket-zona" id="ketZona" hidden>
@@ -71,6 +101,7 @@
         @else <br>Petugas dengan akses dapat <a href="{{ route('login') }}">masuk</a> untuk peta sampai desa/kelurahan.@endauth
       </p>
       <p class="catatan-p" id="infoPeta"></p>
+      </div>
     </div>
   </details>
 </div>
@@ -87,6 +118,10 @@
   const ZONA = { 3: ['Rawan tinggi', '#a61b1b', '#fff'], 2: ['Rawan sedang', '#f08c3a', '#3b1d00'], 1: ['Rawan rendah', '#fde3a7', '#3b2a00'], 0: ['Belum ada temuan', '#eef1f6', '#374151'] };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const $ = id => document.getElementById(id);
+  // tampilan hasil survei: warna oranye agar tidak tertukar dengan data penindakan
+  const WARNA_SURVEI = ['#fdecd2', '#fbcf8f', '#f0a04b', '#cc6f1d', '#8f4a0d'];
+  const SURVEI = @json($survei ? collect($survei['kab'])->keyBy('kode') : null);
+  let mode = 'tindak';
 
   // peta mengisi sisa tinggi layar di bawah navbar
   function ukurTinggi() { const nav = document.querySelector('.nav'); $('penuh').style.height = Math.max(480, innerHeight - nav.offsetHeight) + 'px'; if (peta) peta.invalidateSize(); }
@@ -133,7 +168,60 @@
     $('daftarZona').innerHTML = tinggi.length ? '<b>Rawan tinggi:</b> ' + tinggi.map(p => esc(p.nama)).join(', ') + '.' : 'Tidak ada daerah rawan tinggi.';
   }
 
+  function gambarSurvei() {
+    const ukur = $('ukurSv').value, bungkus = ukur === 'bungkus';
+    const sv = p => SURVEI[p.kode] && SURVEI[p.kode].menjual ? SURVEI[p.kode] : null;
+    const nilai = k => bungkus ? k.bungkus : 100 * (k[ukur] || 0) / k.menjual;
+    const teksNilai = x => nf.format(Math.round(x)) + (bungkus ? ' bungkus' : '%');
+    const batasSv = bungkus ? hitungBatas(Object.values(SURVEI).map(k => k.bungkus)) : [];
+    const warnaSv = x => {
+      if (!x) return '#eef1f6';
+      if (!bungkus) return WARNA_SURVEI[Math.min(4, Math.floor(x / 10))];
+      let i = 0; while (i < batasSv.length && x > batasSv[i]) i++; return WARNA_SURVEI[Math.min(i, 4)];
+    };
+    const judul = { indikasi: 'outlet terindikasi', polos: 'outlet rokok polos', bungkus: 'bungkus terlihat' }[ukur];
+    if (lapisan) lapisan.remove();
+    lapisan = L.geoJSON({ type: 'FeatureCollection', features: data.features.filter(f => f.geometry) }, {
+      style: f => { const k = sv(f.properties); return { fillColor: k ? warnaSv(nilai(k)) : '#eef1f6', fillOpacity: .82, color: '#ffffff', weight: 1.2 }; },
+      onEachFeature: (f, l) => {
+        const p = f.properties, k = sv(p);
+        l.bindTooltip(esc(p.nama) + ': ' + (k ? teksNilai(nilai(k)) + ' ' + judul + ' · simulasi' : 'belum ada data survei'), { sticky: true });
+        l.bindPopup('<b>' + esc(p.nama) + '</b> (simulasi)<br>' + (k ? nf.format(k.indikasi) + ' dari ' + nf.format(k.menjual) + ' outlet terindikasi<br>' + nf.format(k.polos || 0) + ' outlet rokok polos<br>' + nf.format(k.bungkus) + ' bungkus terlihat' : 'Belum ada data survei'));
+        l.on({ mouseover: e => e.target.setStyle({ weight: 2.6, color: '#14274a' }), mouseout: e => lapisan.resetStyle(e.target) });
+      }
+    }).addTo(peta);
+    lapisan.bringToBack();
+    let h = '<b>' + judul + ' (simulasi)</b><br>';
+    if (bungkus) {
+      let awal = 1;
+      h += '<i style="background:#eef1f6"></i>0<br>';
+      batasSv.forEach((b, k) => { h += '<i style="background:' + WARNA_SURVEI[k] + '"></i>' + nf.format(awal) + '–' + nf.format(b) + '<br>'; awal = b + 1; });
+      h += '<i style="background:' + WARNA_SURVEI[Math.min(batasSv.length, 4)] + '"></i>≥ ' + nf.format(awal);
+    } else {
+      h += [['#eef1f6', '0'], [WARNA_SURVEI[0], 'di bawah 10%'], [WARNA_SURVEI[1], '10–19%'], [WARNA_SURVEI[2], '20–29%'], [WARNA_SURVEI[3], '30–39%'], [WARNA_SURVEI[4], '40% ke atas']]
+        .map(([w, t]) => '<i style="background:' + w + '"></i>' + t).join('<br>');
+    }
+    $('legP').innerHTML = h;
+    $('daftarSv').innerHTML = data.features.map(f => ({ nama: f.properties.nama, k: sv(f.properties) })).filter(x => x.k && nilai(x.k) > 0)
+      .sort((a, b) => nilai(b.k) - nilai(a.k) || a.nama.localeCompare(b.nama)).slice(0, 5)
+      .map(x => '<li>' + esc(x.nama) + ': <b>' + teksNilai(nilai(x.k)) + '</b></li>').join('');
+  }
+
+  // pindah antara peta penindakan dan peta hasil survei
+  function pilihMode(m) {
+    mode = m;
+    const s = m === 'survei';
+    document.querySelectorAll('#mode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m ? 'true' : 'false'));
+    document.querySelectorAll('.hanya-tindak').forEach(e => { e.hidden = s; });
+    document.querySelectorAll('.hanya-survei').forEach(e => { e.hidden = !s; });
+    $('judulPanel').textContent = s ? 'Peta hasil survei (simulasi)' : 'Peta penindakan';
+    $('petaFull').setAttribute('aria-label', s ? 'Peta hasil survei (simulasi) Jawa Tengah' : 'Peta hasil penindakan rokok ilegal Jawa Tengah');
+    peta.closePopup();
+    if (data) { gambar(); gambarSebaran(); }
+  }
+
   function gambar() {
+    if (mode === 'survei') return gambarSurvei();
     const ukur = $('ukur').value, zona = ukur === 'zona';
     batas = zona ? [] : hitungBatas(data.features.map(f => f.properties[ukur]));
     if (lapisan) lapisan.remove();
@@ -163,7 +251,7 @@
 
   function gambarSebaran() {
     lapSebaran.clearLayers();
-    if (!$('sebaran').checked) return;
+    if (mode === 'survei' || !$('sebaran').checked) return;
     sebaran.forEach(s => {
       const n = s.pelanggar === null ? 1.5 : s.pelanggar, kecil = innerWidth <= 700;   // gelembung lebih kecil di ponsel
       const m = L.circleMarker([s.lat, s.lon], { radius: Math.min(kecil ? 16 : 26, (kecil ? 3.5 : 5) + (kecil ? 2.1 : 3.2) * Math.sqrt(n)), ...($('ukur').value === 'zona' ? { color: '#14274a', weight: 1.4, fillColor: '#fff', fillOpacity: .3 } : { color: '#fff', weight: kecil ? 1.2 : 1.6, fillColor: '#b45309', fillOpacity: .82 }) });
@@ -196,6 +284,8 @@
   document.querySelectorAll('#dasar button').forEach(b => b.addEventListener('click', () => pilihDasar(b.dataset.dasar)));
   $('ukur').addEventListener('change', () => { if (data) { gambar(); gambarSebaran(); } });
   $('sebaran').addEventListener('change', gambarSebaran);
+  document.querySelectorAll('#mode button').forEach(b => b.addEventListener('click', () => pilihMode(b.dataset.mode)));
+  if ($('ukurSv')) $('ukurSv').addEventListener('change', () => { if (data) gambar(); });
   muat();
 })();
 </script>

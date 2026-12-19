@@ -149,7 +149,7 @@ class PublikController extends Controller
         abort_unless(config('publik.tampilkan_data'), 404);
         $r = $this->ringkas();
 
-        return view('publik.peta', ['ringkas' => $r, 'tahun' => array_column($r['per_tahun'], 'tahun')]);
+        return view('publik.peta', ['ringkas' => $r, 'tahun' => array_column($r['per_tahun'], 'tahun'), 'survei' => self::rekapSurvei()]);
     }
 
     /**
