@@ -56,7 +56,7 @@
   @endunless
 
   <nav class="sv-daftar" aria-label="Isi halaman">
-    <a href="#data">Data terkumpul</a><a href="#rawan">Zona rawan</a><a href="#pola">Pola penjualan</a><a href="#pasok">Rantai pasok</a>
+    <a href="#data">Data terkumpul</a><a href="#rawan">Zona rawan</a>@isset($r['polos'])<a href="#polos">Rokok polos</a>@endisset<a href="#pola">Pola penjualan</a><a href="#pasok">Rantai pasok</a>
     <a href="#rugi">Potensi kerugian</a><a href="#kebijakan">Pengaruh sosialisasi</a><a href="#tindak">Rekomendasi</a>
   </nav>
 
@@ -86,6 +86,44 @@
     </div>
     <p class="muted kecil">Sampel per kabupaten/kota hanya belasan outlet, jadi persentasenya indikatif. Titik lokasi tidak ditampilkan di situs publik; hanya petugas yang dapat melihatnya di aplikasi.</p>
   </section>
+
+  @isset($r['polos'])
+    @php
+      $pl = $r['polos'];
+      $bagi = fn ($a, $b) => $b ? 100 * $a / $b : 0;
+      $daerah = collect($r['kab'])->filter(fn ($k) => $k['polos'] > 0)
+          ->sortBy([fn ($a, $b) => $bagi($b['polos'], $b['menjual']) <=> $bagi($a['polos'], $a['menjual']), ['nama', 'asc']])->take(10);
+    @endphp
+    <section class="sv-bagian" id="polos">
+      <h2>Rokok polos<span class="sv-cap">SIMULASI</span></h2>
+      <p class="sv-kak">KAK Bab II butir 1: pola, rantai pasok, dan model penjualan, terutama rokok polos</p>
+      <div class="angka-grid">
+        <div class="angka"><b>{{ Format::angka($pl['outlet']) }}</b><span>outlet memperlihatkan rokok tanpa pita cukai</span></div>
+        <div class="angka"><b>{{ Format::angka($bagi($pl['outlet'], $j['menjual']), 1) }}%</b><span>dari outlet penjual rokok</span></div>
+        <div class="angka"><b>{{ Format::angka($bagi($pl['outlet'], $j['indikasi']), 1) }}%</b><span>dari outlet terindikasi; sisanya {{ Format::angka($pl['pita']) }} outlet hanya pita rusak/tidak wajar</span></div>
+        <div class="angka"><b>{{ Format::angka($pl['outlet'] ? $pl['bungkus'] / $pl['outlet'] : 0, 1) }}</b><span>bungkus terlihat per outlet dengan rokok polos</span></div>
+      </div>
+      <div class="sv-grid" style="margin-top:20px">
+        <div class="sv-kartu">
+          <h3>10 daerah dengan porsi outlet rokok polos tertinggi</h3>
+          @foreach($daerah as $k)
+            <div class="sv-bt" title="{{ $k['nama'] }}: {{ $k['polos'] }} dari {{ $k['menjual'] }} outlet"><span>{{ $k['nama'] }}</span><div class="bar"><i style="width:{{ round($bagi($k['polos'], $k['menjual'])) }}%"></i></div><b>{{ Format::angka($bagi($k['polos'], $k['menjual'])) }}%</b></div>
+          @endforeach
+        </div>
+        @foreach($pl['pola'] as $s)
+          <div class="sv-kartu">
+            <h3>Porsi rokok polos menurut {{ $s['kode'] === 'O1' ? 'jenis tempat usaha' : 'jenis kawasan' }} <small>{{ $s['kode'] }}</small></h3>
+            @foreach(collect($s['baris'])->sortByDesc(fn ($b) => $bagi($b['nilai'][0], $b['nilai'][1])) as $b)
+              <div class="sv-bt" title="{{ $b['pilihan'] }}: {{ $b['nilai'][0] }} dari {{ $b['nilai'][1] }} outlet"><span>{{ $b['pilihan'] }}</span><div class="bar"><i style="width:{{ round($bagi($b['nilai'][0], $b['nilai'][1])) }}%"></i></div><b>{{ Format::angka($bagi($b['nilai'][0], $b['nilai'][1])) }}%</b></div>
+            @endforeach
+          </div>
+        @endforeach
+      </div>
+      <h3 style="margin:26px 0 6px">Pasokan dan penjualan di outlet yang kedapatan rokok polos</h3>
+      <p class="muted kecil">Pertanyaan pedagang di bawah ini menanyakan rokok secara umum, bukan khusus rokok polos. Jadi ini gambaran pola di outlet yang kedapatan rokok polos, bukan jalur masuk rokok polosnya.</p>
+      <div class="sv-grid">@foreach($pl['pasok'] as $s) @include('publik._sebaran', ['s' => $s]) @endforeach</div>
+    </section>
+  @endisset
 
   <section class="sv-bagian" id="pola">
     <h2>Pola dan model penjualan<span class="sv-cap">SIMULASI</span></h2>
