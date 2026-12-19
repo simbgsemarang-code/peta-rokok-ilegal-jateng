@@ -35,6 +35,7 @@
       @if(config('publik.tampilkan_data'))<a href="{{ route('peta.publik') }}" class="tautan {{ request()->routeIs('peta.publik') ? 'aktif' : '' }}">Peta</a>@endif
       @if(config('publik.tampilkan_data'))<a href="{{ route('data') }}" class="tautan {{ request()->routeIs('data') ? 'aktif' : '' }}">Data Penindakan</a>@endif
       @if(\App\Http\Controllers\PublikController::rekapSurvei())<a href="{{ route('survei.publik') }}" class="tautan {{ request()->routeIs('survei.publik') ? 'aktif' : '' }}">Hasil Survei</a>@endif
+      @if(config('publik.tampilkan_data') || \App\Http\Controllers\PublikController::rekapSurvei())<a href="{{ route('statistik') }}" class="tautan {{ request()->routeIs('statistik') ? 'aktif' : '' }}">Statistik</a>@endif
       <a href="{{ route('kontak') }}" class="tautan {{ request()->routeIs('kontak') ? 'aktif' : '' }}">Kontak &amp; Pengaduan</a>
       @auth
         <a href="{{ auth()->user()->halamanAwal() }}" class="masuk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M14 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Buka Aplikasi</a>

@@ -41,6 +41,48 @@ class PublikController extends Controller
         return view('publik.survei', ['r' => $data]);
     }
 
+    /** Grafik ringkas penindakan (data operasi) dan hasil survei (rekap). Hanya angka gabungan. */
+    public function statistik()
+    {
+        $tindak = config('publik.tampilkan_data') ? $this->statistikPenindakan() : null;
+        $survei = self::rekapSurvei();
+        abort_unless($tindak || $survei, 404);
+
+        return view('publik.statistik', ['tindak' => $tindak, 'r' => $survei]);
+    }
+
+    private function statistikPenindakan(): ?array
+    {
+        $ringkas = $this->ringkas();
+        if (! $ringkas['per_tahun']) {
+            return null;
+        }
+
+        $rinci = Cache::remember('publik.statistik', 300, function () {
+            try {
+                return [
+                    'bulan' => array_map(fn ($r) => (array) $r, DB::select('
+                        SELECT tahun, bulan, pelanggar, jumlah_batang AS batang
+                        FROM penindakan.v_rekap_bulanan WHERE bulan BETWEEN 1 AND 12')),
+                    'kab' => array_map(fn ($r) => (array) $r, DB::select('
+                        SELECT k.nama, sum(r.pelanggar) AS pelanggar, sum(r.jumlah_batang) AS batang
+                        FROM penindakan.v_rekap_kabkota r JOIN ref.kabkota k ON k.kode = r.kode_kab
+                        GROUP BY k.nama')),
+                    'hasil' => array_map(fn ($r) => (array) $r, DB::select("
+                        SELECT o.hasil, count(*) AS n
+                        FROM penindakan.operasi o JOIN app.batch_impor b ON b.id = o.batch_id AND b.status = 'disimpan'
+                        WHERE o.aktif GROUP BY o.hasil ORDER BY n DESC")),
+                ];
+            } catch (QueryException $e) {
+                report($e);
+
+                return ['bulan' => [], 'kab' => [], 'hasil' => []];
+            }
+        });
+
+        return $ringkas + $rinci;
+    }
+
     public function tentang()
     {
         return view('publik.tentang');
