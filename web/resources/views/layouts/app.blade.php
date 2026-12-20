@@ -41,7 +41,7 @@
       <div class="grup">Akun</div>
       <a href="{{ route('sandi') }}">Ganti sandi</a>
       @if($p->peran === 'admin')
-        <div class="grup">Admin</div>
+        <div class="grup">Survei</div>
         <a href="{{ route('unggah') }}" class="{{ request()->routeIs('unggah*') ? 'aktif' : '' }}">Hasil survei (unggahan)</a>
         <a href="{{ route('foto') }}" class="{{ request()->routeIs('foto*') ? 'aktif' : '' }}">Foto kegiatan</a>
         <a href="{{ route('pengaturan') }}" class="{{ request()->routeIs('pengaturan*') ? 'aktif' : '' }}">Pengaturan</a>
