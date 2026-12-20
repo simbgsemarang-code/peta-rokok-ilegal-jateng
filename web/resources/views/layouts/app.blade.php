@@ -30,10 +30,13 @@
         <a href="{{ route('foto') }}" class="{{ request()->routeIs('foto*') ? 'aktif' : '' }}">Foto kegiatan</a>
       @else
       <a href="{{ route('rekap') }}" class="{{ request()->routeIs('rekap') ? 'aktif' : '' }}">Rekap penindakan</a>
+      <a href="{{ route('peta') }}" class="{{ request()->routeIs('peta') ? 'aktif' : '' }}">Peta penindakan</a>
       @if($p->peran === 'admin')
       <a href="{{ route('impor') }}" class="{{ request()->routeIs('impor*') ? 'aktif' : '' }}">Impor data operasi</a>
+      <div class="grup">Survei</div>
+      <a href="{{ route('unggah') }}" class="{{ request()->routeIs('unggah*') ? 'aktif' : '' }}">Hasil survei (unggahan)</a>
+      <a href="{{ route('foto') }}" class="{{ request()->routeIs('foto*') ? 'aktif' : '' }}">Foto kegiatan</a>
       @endif
-      <a href="{{ route('peta') }}" class="{{ request()->routeIs('peta') ? 'aktif' : '' }}">Peta penindakan</a>
       <div class="grup">Analisis</div>
       <a href="{{ route('kerugian') }}" class="{{ request()->routeIs('kerugian*') ? 'aktif' : '' }}">Estimasi kerugian</a>
       <a href="{{ route('rekomendasi') }}" class="{{ request()->routeIs('rekomendasi*') ? 'aktif' : '' }}">Rekomendasi penindakan</a>
@@ -41,10 +44,7 @@
       <div class="grup">Akun</div>
       <a href="{{ route('sandi') }}">Ganti sandi</a>
       @if($p->peran === 'admin')
-        <div class="grup">Survei</div>
-        <a href="{{ route('unggah') }}" class="{{ request()->routeIs('unggah*') ? 'aktif' : '' }}">Hasil survei (unggahan)</a>
-        <a href="{{ route('foto') }}" class="{{ request()->routeIs('foto*') ? 'aktif' : '' }}">Foto kegiatan</a>
-        <a href="{{ route('pengaturan') }}" class="{{ request()->routeIs('pengaturan*') ? 'aktif' : '' }}">Pengaturan</a>
+      <a href="{{ route('pengaturan') }}" class="{{ request()->routeIs('pengaturan*') ? 'aktif' : '' }}">Pengaturan</a>
       @endif
     </nav>
     <div class="user">
