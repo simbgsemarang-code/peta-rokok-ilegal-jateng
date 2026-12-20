@@ -81,7 +81,7 @@ tfoot td { font-weight: 700; background: #f7f9fc; }
 
 /* formulir */
 label { display: block; font-weight: 600; font-size: 12.5px; margin-bottom: 3px; }
-input[type=text], input[type=email], input[type=password], input[type=number], input[type=date], input[type=file], select, textarea {
+input[type=text], input[type=search], input[type=email], input[type=password], input[type=number], input[type=date], input[type=file], select, textarea {
   width: 100%; padding: 8px 10px; border: 1px solid #c9d0dc; border-radius: 7px; font: inherit; background: #fff; color: var(--ink);
 }
 textarea { min-height: 62px; resize: vertical; }
