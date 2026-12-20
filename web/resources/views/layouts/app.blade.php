@@ -27,6 +27,7 @@
         <div class="grup">Surveyor</div>
         <a href="{{ route('unggah') }}" class="{{ request()->routeIs('unggah', 'unggah.tambah', 'unggah.edit') ? 'aktif' : '' }}">Unggah per file</a>
         <a href="{{ route('unggah.lembar') }}" class="{{ request()->routeIs('unggah.lembar*') ? 'aktif' : '' }}">Unggah per lembar</a>
+        <a href="{{ route('input') }}" class="{{ request()->routeIs('input*') ? 'aktif' : '' }}">Input survei</a>
         <a href="{{ route('foto') }}" class="{{ request()->routeIs('foto*') ? 'aktif' : '' }}">Foto kegiatan</a>
       @else
       <a href="{{ route('rekap') }}" class="{{ request()->routeIs('rekap') ? 'aktif' : '' }}">Rekap penindakan</a>
@@ -34,6 +35,7 @@
       @if($p->peran === 'admin')
       <a href="{{ route('impor') }}" class="{{ request()->routeIs('impor*') ? 'aktif' : '' }}">Impor data operasi</a>
       <div class="grup">Survei</div>
+      <a href="{{ route('input') }}" class="{{ request()->routeIs('input*') ? 'aktif' : '' }}">Input survei</a>
       <a href="{{ route('unggah') }}" class="{{ request()->routeIs('unggah*') ? 'aktif' : '' }}">Hasil survei (unggahan)</a>
       <a href="{{ route('foto') }}" class="{{ request()->routeIs('foto*') ? 'aktif' : '' }}">Foto kegiatan</a>
       @endif

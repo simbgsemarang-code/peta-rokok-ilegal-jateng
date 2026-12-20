@@ -108,6 +108,14 @@ if [[ -f "$APP_DIR/db/14_koordinat_unggahan.sql" ]]; then
   fi
 fi
 
+if [[ -f "$APP_DIR/db/15_isian_survei.sql" ]]; then
+  if sudo -u postgres psql -d peta_rokok_ilegal -v ON_ERROR_STOP=1 -q -f "$APP_DIR/db/15_isian_survei.sql" >/dev/null 2>&1; then
+    echo "  tabel input survei siap"
+  else
+    echo "  PERINGATAN: db/15_isian_survei.sql gagal dijalankan; menu Input survei belum dapat dipakai." >&2
+  fi
+fi
+
 info "1j/5 Batas unggah 70 MB: tiga berkas instrumen @20 MB (idempotent)"
 for f in /etc/php/*/fpm/conf.d/90-peta.ini; do
   if [[ -f "$f" ]]; then sed -i -E 's/^post_max_size = .*/post_max_size = 70M/' "$f"; fi

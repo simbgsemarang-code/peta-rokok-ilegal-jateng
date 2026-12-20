@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\FotoKegiatanController;
 use App\Http\Controllers\ImporController;
+use App\Http\Controllers\InputSurveiController;
 use App\Http\Controllers\KerugianController;
 use App\Http\Controllers\MasterController;
 use App\Http\Controllers\PengaturanController;
@@ -62,6 +63,16 @@ Route::middleware(['auth', 'aktif', 'sandi'])->group(function () {
         Route::get('/unggah/{id}/berkas', [UnggahSurveiController::class, 'berkas'])->whereNumber('id')->name('unggah.berkas');
         Route::get('/unggah/{id}/lihat', [UnggahSurveiController::class, 'lihat'])->whereNumber('id')->name('unggah.lihat');
         Route::get('/unggah/foto/{id}', [UnggahSurveiController::class, 'foto'])->whereNumber('id')->name('unggah.foto');
+    });
+    // Input survei: jawaban instrumen diketik; surveyor terbatas pada kab/kotanya
+    Route::middleware('peran:surveyor,admin')->group(function () {
+        Route::get('/input-survei', [InputSurveiController::class, 'index'])->name('input');
+        Route::get('/input-survei/desa', [InputSurveiController::class, 'desa'])->name('input.desa');
+        Route::get('/input-survei/baru/{instrumen}', [InputSurveiController::class, 'baru'])->where('instrumen', '[123]')->name('input.baru');
+        Route::post('/input-survei/baru/{instrumen}', [InputSurveiController::class, 'simpan'])->where('instrumen', '[123]')->name('input.simpan');
+        Route::get('/input-survei/{id}', [InputSurveiController::class, 'ubah'])->whereNumber('id')->name('input.ubah');
+        Route::post('/input-survei/{id}', [InputSurveiController::class, 'perbarui'])->whereNumber('id')->name('input.perbarui');
+        Route::post('/input-survei/{id}/hapus', [InputSurveiController::class, 'hapus'])->whereNumber('id')->name('input.hapus');
     });
     // Foto kegiatan: surveyor mengunggah dokumentasi kab/kota-nya; admin melihat semuanya
     Route::middleware('peran:surveyor,admin')->group(function () {
