@@ -7,6 +7,7 @@
     <h1>Rekap penindakan</h1>
     <p>Dihitung otomatis dari data operasi yang sudah disimpan{{ $batasKab ? ' (kab/kota Anda: '.$batasKab.')' : '' }}.</p>
   </div>
+  @if(!empty($baris))<button type="button" class="btn alt" id="btnEkspor" aria-haspopup="dialog">Export ke Excel</button>@endif
 </div>
 <div class="tabs">
   <a href="{{ route('rekap') }}" class="{{ $tab === 'kabkota' ? 'aktif' : '' }}">Per kab/kota</a>
@@ -70,5 +71,11 @@
 </div>
 @if($tab === 'bulanan')<p class="muted">Bulan diambil dari tanggal mulai operasi; operasi tanpa tanggal tidak ikut dihitung di tabel ini.</p>@endif
 @if($tab === 'merek')<p class="muted">Penulisan merek diseragamkan lewat daftar merek dan alias (Penindakan → Merek). Jumlah pelanggar per merek dapat tumpang tindih karena satu pelanggar bisa membawa beberapa merek.</p>@endif
+@php $namaTab = ['kabkota' => 'per kab/kota', 'bulanan' => 'per bulan', 'merek' => 'per merek'][$tab]; @endphp
+@include('partials.ekspor', [
+  'aksi' => route('rekap.ekspor'), 'judulModal' => 'Export rekap '.$namaTab, 'daftarTahun' => $daftarTahun, 'terpilih' => null,
+  'tersembunyi' => ['tab' => $tab],
+  'keterangan' => $tab === 'merek' ? 'Berisi tabel tab ini: 40 merek teratas pada tahun yang dipilih.' : 'Berisi tabel tab ini untuk tahun yang dipilih.',
+])
 @endif
 @endsection

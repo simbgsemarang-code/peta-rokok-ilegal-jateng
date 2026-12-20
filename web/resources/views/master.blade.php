@@ -22,21 +22,10 @@
         <a class="btn" href="{{ route('master.operasi.baru') }}">+ Tambah operasi</a>
       </div>
     </div>
-    <dialog id="dlgEkspor" class="dlg" aria-labelledby="judulEkspor">
-      <form method="get" action="{{ route('master.operasi.ekspor') }}">
-        <h2 id="judulEkspor">Export ke Excel</h2>
-        <label for="ekTahun">Tahun</label>
-        <select id="ekTahun" name="tahun">
-          <option value="">Semua tahun</option>
-          @foreach($daftarTahun as $t)<option value="{{ $t }}" @selected($tahunFilter === $t)>{{ $t }}</option>@endforeach
-        </select>
-        <p class="help">Berisi semua kab/kota beserta nama dan alamat pelanggar. Operasi nonaktif tidak ikut.</p>
-        <div class="aksi" style="justify-content:flex-end">
-          <button type="button" class="btn abu" id="btnBatalEkspor">Batal</button>
-          <button type="submit" class="btn">Export</button>
-        </div>
-      </form>
-    </dialog>
+    @include('partials.ekspor', [
+      'aksi' => route('master.operasi.ekspor'), 'judulModal' => 'Export ke Excel', 'daftarTahun' => $daftarTahun, 'terpilih' => $tahunFilter,
+      'keterangan' => 'Berisi semua kab/kota beserta nama dan alamat pelanggar. Operasi nonaktif tidak ikut.',
+    ])
     <label id="lblTh">Tahun</label>
     <div class="seg" role="group" aria-labelledby="lblTh" style="margin-bottom:10px">
       <a href="{{ route('master', $qs(['tahun' => null])) }}" aria-current="{{ $tahunFilter ? 'false' : 'true' }}">Semua</a>
@@ -223,25 +212,3 @@
   </div>
 @endif
 @endsection
-
-@if($tab === 'operasi')
-@push('kepala')
-<style>
-  .dlg { width: min(380px, calc(100vw - 32px)); padding: 20px; border: 0; border-radius: 12px; box-shadow: 0 18px 50px rgba(15, 30, 60, .3); }
-  .dlg::backdrop { background: rgba(15, 30, 60, .45); }
-  .dlg h2 { margin: 0 0 12px; }
-  .dlg select { width: 100%; }
-</style>
-@endpush
-@push('skrip')
-<script>
-(function () {
-  var d = document.getElementById('dlgEkspor');
-  document.getElementById('btnEkspor').addEventListener('click', function () { d.showModal(); });
-  document.getElementById('btnBatalEkspor').addEventListener('click', function () { d.close(); });
-  d.addEventListener('click', function (e) { if (e.target === d) d.close(); });   // klik di luar kotak
-  d.querySelector('form').addEventListener('submit', function () { setTimeout(function () { d.close(); }, 100); });
-})();
-</script>
-@endpush
-@endif

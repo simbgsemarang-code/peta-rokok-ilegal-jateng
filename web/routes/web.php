@@ -50,6 +50,7 @@ Route::middleware(['auth', 'aktif', 'sandi'])->group(function () {
         Route::get('/api/titik', [PetaController::class, 'titik'])->name('api.titik');
         Route::get('/api/wilayah', [PetaController::class, 'wilayah'])->name('api.wilayah');
         Route::get('/rekap', [RekapController::class, 'index'])->name('rekap');
+        Route::get('/rekap/ekspor', [RekapController::class, 'ekspor'])->name('rekap.ekspor');
         Route::get('/kerugian', [KerugianController::class, 'index'])->name('kerugian');
         Route::get('/rekomendasi', [RekomendasiController::class, 'index'])->name('rekomendasi');
         Route::get('/rekomendasi/unduh', [RekomendasiController::class, 'unduh'])->name('rekomendasi.unduh');
