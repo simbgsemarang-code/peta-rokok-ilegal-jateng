@@ -106,6 +106,7 @@ Route::middleware(['auth', 'aktif', 'sandi'])->group(function () {
 
         // Data Master: data operasi (sheet DATA gabungan) dan master dinamis (merek, tarif, surveyor, titik acuan)
         Route::get('/master', [MasterController::class, 'index'])->name('master');
+        Route::get('/master/operasi/ekspor', [MasterController::class, 'operasiEkspor'])->name('master.operasi.ekspor');
         Route::get('/master/operasi/baru', [MasterController::class, 'operasiBaru'])->name('master.operasi.baru');
         Route::post('/master/operasi', [MasterController::class, 'operasiSimpan'])->name('master.operasi.simpan');
         Route::get('/master/operasi/{id}', [MasterController::class, 'operasiTampil'])->whereNumber('id')->name('master.operasi.tampil');

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\EksporPenindakan;
 use App\Support\Audit;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
@@ -9,6 +10,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Menu Data Master (khusus admin): CRUD data operasi (sheet DATA "Data Gabungan Operasi Cukai") dan master dinamis
@@ -131,6 +134,20 @@ class MasterController extends Controller
     }
 
     // ------------------------------------------------------------------ operasi
+
+    /** Unduh data operasi aktif (satu tahun, atau semua bila tahun kosong) sebagai Excel. */
+    public function operasiEkspor(Request $request): StreamedResponse
+    {
+        @set_time_limit(300);
+        $tahun = $request->integer('tahun') ?: null;
+        abort_if($tahun && ! in_array($tahun, $this->daftarTahun(), true), 404);
+
+        $buku = EksporPenindakan::buku(EksporPenindakan::data($tahun));
+        $nama = 'Data Operasi Cukai '.($tahun ?: 'Semua Tahun').'.xlsx';
+
+        return response()->streamDownload(fn () => (new Xlsx($buku))->save('php://output'), $nama,
+            ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
+    }
 
     public function operasiBaru()
     {
