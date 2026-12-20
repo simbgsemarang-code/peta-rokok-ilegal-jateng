@@ -14,18 +14,8 @@
     // pengaturan tabel (jumlah baris, urutan) ikut terbawa di semua tautan; hal tidak ikut sehingga filter baru mulai dari halaman 1
     $tabel = ['per' => $perHalaman === 25 ? null : $perHalaman, 'urut' => $urut, 'arah' => $urut ? $arah : null];
     $qs = fn (array $tambah = []) => array_filter(array_merge(['tab' => 'operasi', 'tahun' => $tahunFilter, 'kab' => $kabFilter, 'hasil' => $hasilFilter, 'q' => $q], $tabel, $tambah), fn ($v) => $v !== null && $v !== '');
-    $jumlahHal = max(1, (int) ceil($total / $perHalaman));
-    // nomor yang ditampilkan: halaman pertama, terakhir, dan dua di kiri-kanan halaman aktif; 0 = titik-titik
-    $nomor = [];
-    foreach (range(1, $jumlahHal) as $n) {
-        if ($n === 1 || $n === $jumlahHal || abs($n - $halaman) <= 2) {
-            if ($nomor && $n - end($nomor) > 1) {
-                $nomor[] = $n - end($nomor) === 2 ? $n - 1 : 0;
-            }
-            $nomor[] = $n;
-        }
-    }
     $kepala = ['id' => '#', 'tahun' => 'Tahun', 'kab' => 'Kab/Kota', 'tanggal' => 'Tanggal', '' => 'Tim', 'hasil' => 'Hasil', 'pelanggar' => 'Pelanggar', 'batang' => 'Batang'];
+    $bawa = $qs();
   @endphp
   <div class="card">
     <div class="aksi" style="justify-content:space-between;margin-bottom:10px">
@@ -56,25 +46,11 @@
   </div>
   <div class="card tabel" id="daftar">
     @if(empty($baris))<div class="kosong">Tidak ada operasi yang cocok dengan filter.</div>@else
-    <form method="get" action="{{ route('master') }}#daftar" class="aksi" style="margin-bottom:10px">
-      @foreach($qs(['per' => null]) as $n => $isi)<input type="hidden" name="{{ $n }}" value="{{ $isi }}">@endforeach
-      <label for="fper" style="margin:0">Tampilkan</label>
-      <select id="fper" name="per" class="pilih-baris" onchange="this.form.submit()">@foreach($pilihanBaris as $n)<option value="{{ $n }}" @selected($perHalaman === $n)>{{ $n }}</option>@endforeach</select>
-      <span class="muted">baris per halaman</span>
-      <noscript><button class="btn kecil" type="submit">Terapkan</button></noscript>
-    </form>
+    @include('partials.tabel-baris', ['aksi' => route('master'), 'bawa' => $bawa, 'perHalaman' => $perHalaman])
     <table>
       <thead><tr>
         @foreach($kepala as $kol => $judul)
-          @php $angka = in_array($kol, ['pelanggar', 'batang'], true); @endphp
-          @if($kol === '')<th>{{ $judul }}</th>
-          @else
-            @php
-              $aktif = $urut === $kol;
-              $berikut = $aktif ? ($arah === 'asc' ? 'desc' : 'asc') : (in_array($kol, ['kab', 'hasil'], true) ? 'asc' : 'desc');
-            @endphp
-            <th class="{{ $angka ? 'n' : '' }}" @if($aktif) aria-sort="{{ $arah === 'asc' ? 'ascending' : 'descending' }}" @endif><a class="urut" href="{{ route('master', $qs(['urut' => $kol, 'arah' => $berikut])) }}#daftar">{{ $judul }} <span aria-hidden="true">{{ $aktif ? ($arah === 'asc' ? '▲' : '▼') : '↕' }}</span></a></th>
-          @endif
+          @include('partials.tabel-kolom', ['aksi' => route('master'), 'kol' => $kol, 'judul' => $judul, 'angka' => in_array($kol, ['pelanggar', 'batang'], true), 'naikDulu' => in_array($kol, ['kab', 'hasil'], true)])
         @endforeach
         <th>Sumber</th><th>Tindakan</th>
       </tr></thead>
@@ -92,26 +68,7 @@
       @endforeach
       </tbody>
     </table>
-    <div class="aksi" style="margin-top:12px;justify-content:space-between">
-      <span class="muted">Menampilkan {{ Format::angka(($halaman - 1) * $perHalaman + 1) }}–{{ Format::angka(($halaman - 1) * $perHalaman + count($baris)) }} dari {{ Format::angka($total) }} operasi</span>
-      @if($jumlahHal > 1)
-      <nav class="halaman" aria-label="Halaman">
-        @if($halaman > 1)<a href="{{ route('master', $qs(['hal' => $halaman - 1])) }}#daftar">← Sebelumnya</a>@endif
-        @foreach($nomor as $n)
-          @if($n === 0)<span class="lompat">…</span>
-          @elseif($n === $halaman)<span class="kini" aria-current="page">{{ $n }}</span>
-          @else<a href="{{ route('master', $qs(['hal' => $n])) }}#daftar">{{ $n }}</a>@endif
-        @endforeach
-        @if($halaman < $jumlahHal)<a href="{{ route('master', $qs(['hal' => $halaman + 1])) }}#daftar">Berikutnya →</a>@endif
-      </nav>
-      <form method="get" action="{{ route('master') }}#daftar" class="aksi">
-        @foreach($qs() as $n => $isi)<input type="hidden" name="{{ $n }}" value="{{ $isi }}">@endforeach
-        <label for="fhal" style="margin:0">Ke halaman</label>
-        <input id="fhal" type="number" name="hal" min="1" max="{{ $jumlahHal }}" value="{{ $halaman }}" required class="isi-hal">
-        <button class="btn kecil" type="submit">Buka</button>
-      </form>
-      @endif
-    </div>
+    @include('partials.tabel-halaman', ['aksi' => route('master'), 'bawa' => $bawa, 'jumlah' => count($baris), 'satuan' => 'operasi'])
     @endif
   </div>
 
@@ -259,20 +216,3 @@
   </div>
 @endif
 @endsection
-
-@if($tab === 'operasi')
-@push('kepala')
-<style>
-  .halaman { display: flex; flex-wrap: wrap; gap: 4px; }
-  .halaman a, .halaman span { min-width: 34px; padding: 5px 10px; text-align: center; border-radius: 8px; border: 1px solid #c9d0dc; background: #fff; color: var(--ink); font-size: 13px; font-weight: 600; text-decoration: none; }
-  .halaman a:hover { border-color: var(--teal); color: var(--teal); }
-  .halaman .kini { background: var(--teal); border-color: var(--teal); color: #fff; }
-  .halaman .lompat { border-color: transparent; background: none; min-width: 20px; padding: 5px 2px; }
-  #daftar .pilih-baris { width: auto; }
-  #daftar .isi-hal { width: 76px; }
-  th a.urut { color: inherit; text-decoration: none; }
-  th a.urut span { color: #9aa5b8; font-size: 10px; }
-  th[aria-sort] a.urut span { color: var(--teal); }
-</style>
-@endpush
-@endif

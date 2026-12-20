@@ -8,6 +8,12 @@
 @endphp
 
 @if($admin)
+@php
+  // pengaturan tabel (jumlah baris, urutan) ikut terbawa; hal tidak ikut sehingga filter baru mulai dari halaman 1
+  $susunan = array_filter(['per' => $perHalaman === 25 ? null : $perHalaman, 'urut' => $urut, 'arah' => $urut ? $arah : null]);
+  $bawa = array_filter($filter, fn ($v) => $v !== '') + $susunan;
+  $kepala = [['id', '#'], ['surveyor', 'Surveyor'], ['klaster', 'Klaster'], ['instrumen', 'Instrumen'], ['kode', 'Kode'], ['tanggal', 'Tanggal survei'], [null, 'Berkas dan foto'], ['status', 'Status'], [null, 'Pemeriksaan']];
+@endphp
 <div class="kepala">
   <div>
     <h1>Unggahan hasil survei</h1>
@@ -23,6 +29,7 @@
 
 <div class="card">
   <form method="get" action="{{ route('unggah') }}">
+    @foreach($susunan as $n => $isi)<input type="hidden" name="{{ $n }}" value="{{ $isi }}">@endforeach
     <div class="baris" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr)) auto;align-items:end">
       <div><label for="f_kab">Kabupaten/Kota</label>
         <select id="f_kab" name="kab"><option value="">Semua</option>@foreach($kabkota as $k)<option value="{{ $k->kode }}" @selected($filter['kab'] === $k->kode)>{{ $k->nama }}</option>@endforeach</select></div>
@@ -75,12 +82,17 @@
 @endpush
 @endif
 
-<div class="card tabel">
+<div class="card tabel" id="daftar">
   @if(empty($unggahan))
     <div class="kosong">Belum ada unggahan yang cocok.</div>
   @else
+  @include('partials.tabel-baris', ['aksi' => route('unggah'), 'bawa' => $bawa, 'perHalaman' => $perHalaman])
   <table>
-    <thead><tr><th>#</th><th>Surveyor</th><th>Klaster</th><th>Instrumen</th><th>Kode</th><th>Tanggal survei</th><th>Berkas dan foto</th><th>Status</th><th>Pemeriksaan</th></tr></thead>
+    <thead><tr>
+      @foreach($kepala as [$kol, $judul])
+        @include('partials.tabel-kolom', ['aksi' => route('unggah'), 'kol' => $kol, 'judul' => $judul, 'angka' => false, 'naikDulu' => in_array($kol, ['surveyor', 'klaster', 'instrumen', 'kode', 'status'], true)])
+      @endforeach
+    </tr></thead>
     <tbody>
       @foreach($unggahan as $u)
       <tr>
@@ -111,7 +123,7 @@
       @endforeach
     </tbody>
   </table>
-  <p class="muted">Menampilkan paling banyak 300 unggahan terbaru; persempit dengan filter bila perlu.</p>
+  @include('partials.tabel-halaman', ['aksi' => route('unggah'), 'bawa' => $bawa, 'jumlah' => count($unggahan), 'satuan' => 'unggahan'])
   @endif
 </div>
 

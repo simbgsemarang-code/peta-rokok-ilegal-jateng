@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\Audit;
+use App\Support\Tabel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -31,6 +32,10 @@ class UnggahSurveiController extends Controller
 
     /** Jumlah lembar tiap instrumen (satu halaman = satu lembar, cetak bolak-balik dihitung dua). */
     private const LEMBAR = ['observasi' => 4, 'pedagang' => 6, 'konsumen' => 5];
+
+    // kolom tabel unggahan yang bisa diurutkan => ekspresi SQL
+    private const URUT = ['id' => 'u.id', 'surveyor' => 'COALESCE(kb.nama, pu.nama)', 'klaster' => 'u.id_klaster', 'instrumen' => 'u.jenis',
+        'kode' => 'u.kode_responden', 'tanggal' => 'u.tanggal_survei', 'status' => 'u.status'];
 
     public function index(Request $request)
     {
@@ -72,6 +77,12 @@ class UnggahSurveiController extends Controller
         ];
 
         if ($admin) {
+            $tabel = Tabel::pengaturan($request, self::URUT, 'u.id DESC', 'u.id');
+            $total = (int) DB::selectOne("SELECT count(*) AS n FROM survei.unggahan u LEFT JOIN survei.klaster k ON k.id_klaster = u.id_klaster {$where}", $param)->n;
+            $halaman = Tabel::halaman($request, $total, $tabel['perHalaman']);
+            $offset = ($halaman - 1) * $tabel['perHalaman'];
+            $data += ['total' => $total, 'halaman' => $halaman] + $tabel;
+
             $data['unggahan'] = DB::select("
                 SELECT u.id, u.lembar, u.id_klaster, u.surveyor_kode, u.jenis, u.kode_responden, u.tanggal_survei, u.nama_asli, u.ukuran,
                        u.catatan, u.status, u.catatan_pemeriksa, u.diunggah_pada, u.diperiksa_pada, u.lintang, u.bujur,
@@ -81,10 +92,10 @@ class UnggahSurveiController extends Controller
                 LEFT JOIN ref.kabkota kb ON kb.kode = COALESCE(k.kode_kab, u.kode_kab)
                 LEFT JOIN app.pengguna pu ON pu.id = u.diunggah_oleh
                 {$where}
-                ORDER BY u.id DESC
-                LIMIT 300", $param);
+                ORDER BY {$tabel['orderBy']}
+                LIMIT {$tabel['perHalaman']} OFFSET {$offset}", $param);
 
-            // titik peta mengikuti filter yang sama, tanpa batas 300 baris tabel
+            // titik peta mengikuti filter yang sama untuk semua halaman tabel
             $data['titik'] = DB::select("
                 SELECT u.id, u.kode_responden, u.lintang, u.bujur, (u.path LIKE 'survei/dummy/%') AS simulasi, kb.nama AS kab
                 FROM survei.unggahan u
