@@ -164,6 +164,7 @@
   // warna peta survei sengaja berbeda agar tidak tertukar dengan data penindakan
   const WARNA_SURVEI = ['#fdecd2', '#fbcf8f', '#f0a04b', '#cc6f1d', '#8f4a0d'];
   const SURVEI = @json($survei ? collect($survei['kab'])->keyBy('kode')->map(fn ($k) => ['menjual' => $k['menjual'], 'indikasi' => $k['indikasi']]) : null);
+  const SIM = @json($survei['simulasi'] ?? false), TAHUN_SV = @json($survei['tahun'] ?? null);
   fetch('{{ route('publik.kabkota') }}', { headers: { Accept: 'application/json' } }).then(r => r.json()).then(j => {
     const fit = j.features.filter(f => f.geometry);
     if (!fit.length) { document.getElementById('kartuPeta').style.display = 'none'; return; }
@@ -191,7 +192,7 @@
       const sv = SURVEI && SURVEI[f.properties.kode];
       if (sv && sv.menjual) {
         const persen = 100 * sv.indikasi / sv.menjual;
-        el.dataset.survei = f.properties.nama + ': ' + nf.format(Math.round(persen)) + '% outlet terindikasi (' + sv.indikasi + ' dari ' + sv.menjual + ') · simulasi';
+        el.dataset.survei = f.properties.nama + ': ' + nf.format(Math.round(persen)) + '% outlet terindikasi (' + sv.indikasi + ' dari ' + sv.menjual + ')' + (SIM ? ' · simulasi' : '');
         el.dataset.warnaSurvei = persen <= 0 ? '#eef1f6' : WARNA_SURVEI[Math.min(4, Math.floor(persen / 10))];
       } else {
         el.dataset.survei = f.properties.nama + ': belum ada data survei';
@@ -214,12 +215,12 @@
     const s = mode === 'survei';
     tombol.forEach(b => b.setAttribute('aria-pressed', b.dataset.peta === mode ? 'true' : 'false'));
     el_('judulMini').textContent = s ? 'Hasil survei per kabupaten/kota' : AWAL.judul;
-    el_('ketMini').innerHTML = s ? '<b class="cap-simulasi">SIMULASI</b> Persentase outlet terindikasi, dari data dummy' : AWAL.ket;
+    el_('ketMini').innerHTML = s ? (SIM ? '<b class="cap-simulasi">SIMULASI</b> Persentase outlet terindikasi, dari data dummy' : 'Persentase outlet terindikasi, survei ' + TAHUN_SV) : AWAL.ket;
     el_('skalaMini').innerHTML = s
       ? '<span>rendah</span>' + WARNA_SURVEI.map(w => '<i style="background:' + w + '"></i>').join('') + '<span>40% ke atas</span>'
       : AWAL.skala;
     el_('lanjutMini').hidden = !s;
-    svg.setAttribute('aria-label', 'Peta Jawa Tengah menurut ' + (s ? 'persentase outlet terindikasi pada survei (simulasi)' : 'jumlah batang rokok ilegal yang disita') + ' per kabupaten/kota');
+    svg.setAttribute('aria-label', 'Peta Jawa Tengah menurut ' + (s ? 'persentase outlet terindikasi pada survei' + (SIM ? ' (simulasi)' : '') : 'jumlah batang rokok ilegal yang disita') + ' per kabupaten/kota');
     svg.querySelectorAll('path').forEach(p => {
       p.setAttribute('fill', s ? p.dataset.warnaSurvei : p.dataset.warnaTindak);
       p.dataset.teks = s ? p.dataset.survei : p.dataset.tindak;

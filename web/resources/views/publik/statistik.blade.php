@@ -1,6 +1,6 @@
 @extends('layouts.publik')
 @section('judul', 'Statistik')
-@section('deskripsi', 'Statistik penindakan rokok ilegal di Jawa Tengah dan ringkasan hasil survei (simulasi), per tahun, bulan, dan kabupaten/kota.')
+@section('deskripsi', 'Statistik penindakan rokok ilegal di Jawa Tengah dan ringkasan hasil survei, per tahun, bulan, dan kabupaten/kota.')
 @use('App\Support\Format')
 @push('kepala')
 <style>
@@ -51,7 +51,7 @@
 <div class="isi"><div class="wadah">
   <nav class="st-daftar" aria-label="Isi halaman">
     @if($tindak)<a href="#penindakan">Penindakan</a>@endif
-    @if($r)<a href="#survei">Hasil survei (simulasi)</a>@endif
+    @if($r)<a href="#survei">Hasil survei{{ $r['simulasi'] ? ' (simulasi)' : ' '.$r['tahun'] }}</a>@endif
   </nav>
 
   @if($tindak)
@@ -149,7 +149,10 @@
     @php
       $j = $r['jumlah'];
       $persen = fn ($a, $b) => $b ? 100 * $a / $b : 0;
-      $daerah = collect($r['kab'])->sortBy([fn ($a, $b) => $persen($b['indikasi'], $b['menjual']) <=> $persen($a['indikasi'], $a['menjual']), ['bungkus', 'desc'], ['nama', 'asc']])
+      $sim = $r['simulasi'];
+      $cap = new \Illuminate\Support\HtmlString($sim ? '<span class="st-cap">SIMULASI</span>' : '');
+      $ket = $sim ? ' (simulasi)' : '';
+      $daerah = collect($r['kab'])->filter(fn ($k) => $sim || $k['menjual'] > 0)->sortBy([fn ($a, $b) => $persen($b['indikasi'], $b['menjual']) <=> $persen($a['indikasi'], $a['menjual']), ['bungkus', 'desc'], ['nama', 'asc']])
           ->take(10)->map(fn ($k) => ['label' => $k['nama'], 'nilai' => $persen($k['indikasi'], $k['menjual']), 'teks' => Format::angka($persen($k['indikasi'], $k['menjual'])).'%', 'ket' => $k['indikasi'].' dari '.$k['menjual'].' outlet terindikasi'])->values()->all();
       $cari = fn (string $bagian, string $kode) => collect($r[$bagian] ?? [])->firstWhere('kode', $kode);
       // Porsi terindikasi per kelompok: kolom pertama = outlet terindikasi, kolom kedua = seluruh outlet.
@@ -157,26 +160,30 @@
       $jawaban = fn (array $s) => collect($s['baris'])->map(fn ($b) => ['label' => $b['pilihan'], 'nilai' => $persen($b['nilai'][0], $s['kolom'][0]['n']), 'teks' => Format::angka($persen($b['nilai'][0], $s['kolom'][0]['n'])).'%', 'ket' => $b['nilai'][0].' dari '.$s['kolom'][0]['n'].' yang menjawab'])->sortByDesc('nilai')->values()->all();
     @endphp
     <section class="st-bagian" id="survei">
-      <h2>Hasil survei<span class="st-cap">SIMULASI</span></h2>
+      <h2>Hasil survei{{ $cap }}</h2>
+      @if($sim)
       <p class="st-awas">Seluruh angka pada bagian ini berasal dari data dummy, bukan hasil survei lapangan. Jangan dikutip atau diedarkan.</p>
+      @else
+      <p class="muted">Survei {{ $r['tahun'] }}: {{ Format::angka($r['jumlah']['formulir']) }} formulir dari {{ Format::angka($r['jumlah']['kab']) }} kabupaten/kota.</p>
+      @endif
       <div class="angka-grid" style="margin-top:20px">
-        <div class="angka"><b>{{ Format::angka($j['outlet']) }}</b><span>outlet diobservasi (simulasi)</span></div>
-        <div class="angka"><b>{{ Format::angka($persen($j['indikasi'], $j['menjual']), 1) }}%</b><span>outlet terindikasi (simulasi)</span></div>
-        <div class="angka"><b>{{ Format::angka($j['konsumen']) }}</b><span>konsumen diwawancarai (simulasi)</span></div>
-        <div class="angka"><b>{{ Format::angka($persen($j['pernah'], $j['konsumen']), 1) }}%</b><span>konsumen pernah membeli (simulasi)</span></div>
+        <div class="angka"><b>{{ Format::angka($j['outlet']) }}</b><span>outlet diobservasi{{ $ket }}</span></div>
+        <div class="angka"><b>{{ Format::angka($persen($j['indikasi'], $j['menjual']), 1) }}%</b><span>outlet terindikasi{{ $ket }}</span></div>
+        <div class="angka"><b>{{ Format::angka($j['konsumen']) }}</b><span>konsumen diwawancarai{{ $ket }}</span></div>
+        <div class="angka"><b>{{ Format::angka($persen($j['pernah'], $j['konsumen']), 1) }}%</b><span>konsumen pernah membeli{{ $ket }}</span></div>
       </div>
 
       <div class="st-grid">
-        <div class="st-kartu"><h3>10 daerah dengan porsi outlet terindikasi tertinggi<span class="st-cap">SIMULASI</span></h3><p class="st-ket">Sampel per daerah hanya belasan outlet, jadi angkanya indikatif.</p>@include('publik._batang', ['baris' => $daerah])</div>
+        <div class="st-kartu"><h3>10 daerah dengan porsi outlet terindikasi tertinggi{{ $cap }}</h3><p class="st-ket">{{ $sim ? 'Sampel per daerah hanya belasan outlet, jadi angkanya indikatif.' : 'Daerah dengan sedikit outlet terisi, angkanya hanya indikatif.' }}</p>@include('publik._batang', ['baris' => $daerah])</div>
         @if($s = $cari('pola', 'O1'))
-          <div class="st-kartu"><h3>Terindikasi menurut jenis tempat usaha<span class="st-cap">SIMULASI</span></h3><p class="st-ket">Persentase outlet terindikasi di tiap jenis.</p>@include('publik._batang', ['baris' => $porsi($s)])</div>
+          <div class="st-kartu"><h3>Terindikasi menurut jenis tempat usaha{{ $cap }}</h3><p class="st-ket">Persentase outlet terindikasi di tiap jenis.</p>@include('publik._batang', ['baris' => $porsi($s)])</div>
         @endif
         @if($s = $cari('pola', 'O4'))
-          <div class="st-kartu"><h3>Terindikasi menurut jenis kawasan<span class="st-cap">SIMULASI</span></h3><p class="st-ket">Persentase outlet terindikasi di tiap kawasan.</p>@include('publik._batang', ['baris' => $porsi($s)])</div>
+          <div class="st-kartu"><h3>Terindikasi menurut jenis kawasan{{ $cap }}</h3><p class="st-ket">Persentase outlet terindikasi di tiap kawasan.</p>@include('publik._batang', ['baris' => $porsi($s)])</div>
         @endif
         @foreach([['beli', 'K11', 'Alasan konsumen membeli'], ['saran', 'P17', 'Saran pedagang'], ['saran', 'K18', 'Saran konsumen']] as [$bagian, $kode, $judul])
           @if($s = $cari($bagian, $kode))
-            <div class="st-kartu"><h3>{{ $judul }}<span class="st-cap">SIMULASI</span></h3><p class="st-ket">{{ $s['tanya'] }} Jawaban bisa lebih dari satu.</p>@include('publik._batang', ['baris' => $jawaban($s), 'maks' => 100])</div>
+            <div class="st-kartu"><h3>{{ $judul }}{{ $cap }}</h3><p class="st-ket">{{ $s['tanya'] }} Jawaban bisa lebih dari satu.</p>@include('publik._batang', ['baris' => $jawaban($s), 'maks' => 100])</div>
           @endif
         @endforeach
       </div>

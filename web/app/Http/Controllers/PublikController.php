@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\RekapSurvei;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -12,6 +13,7 @@ use Illuminate\Support\Facades\Storage;
 /**
  * Situs publik: beranda, informasi, dan data penindakan teragregat per kab/kota.
  * Tidak ada nama pemilik, nama toko, alamat, titik lokasi, ataupun tingkat desa/kecamatan di sini.
+ * Hasil input survei juga hanya berupa angka gabungan (lihat App\Services\RekapSurvei).
  * Pengecualian: titik observasi survei SIMULASI (data dummy, titik acak) di peta hasil survei dan halaman detailnya.
  */
 class PublikController extends Controller
@@ -22,21 +24,35 @@ class PublikController extends Controller
     }
 
     /**
-     * Rekap hasil survei per kab/kota dari storage/app/private/survei/rekap_simulasi.json.
-     * null bila berkas tidak ada, atau belum dibuka untuk publik ("publik": false) dan pengunjung belum masuk.
+     * Rekap hasil survei per kab/kota. Bila sudah ada isian di menu Input survei, angkanya dihitung dari sana (tahun
+     * yang diminta, atau yang terbaru); selama belum ada, dipakai berkas storage/app/private/survei/rekap_simulasi.json.
+     * Angka simulasi dan isian tidak pernah dicampur. null bila tidak ada keduanya, atau simulasi belum dibuka untuk
+     * publik ("publik": false) dan pengunjung belum masuk.
      */
-    public static function rekapSurvei(): ?array
+    public static function rekapSurvei(?int $tahun = null): ?array
     {
-        $isi = Storage::disk('local')->get('survei/rekap_simulasi.json');
-        $data = $isi ? json_decode($isi, true) : null;
+        return once(function () use ($tahun) {
+            try {
+                $ada = RekapSurvei::tahun();
+                if ($ada) {
+                    return RekapSurvei::tersimpan(in_array($tahun, $ada, true) ? $tahun : $ada[0]) + ['tahun_tersedia' => $ada];
+                }
+            } catch (QueryException $e) {
+                report($e);
+            }
 
-        return $data && (($data['publik'] ?? false) || Auth::check()) ? $data : null;
+            $isi = Storage::disk('local')->get('survei/rekap_simulasi.json');
+            $data = $isi ? json_decode($isi, true) : null;
+
+            return $data && (($data['publik'] ?? false) || Auth::check()) ? $data : null;
+        });
     }
 
     /** Rincian satu titik observasi survei SIMULASI. Berkas sumbernya tidak memuat alamat outlet ataupun merek. */
     public function titikSurvei(string $kode)
     {
-        abort_unless(self::rekapSurvei(), 404);
+        // titik observasi hanya ada pada data simulasi; koordinat isian sungguhan tidak pernah ditampilkan
+        abort_unless(self::rekapSurvei()['simulasi'] ?? false, 404);
         $semua = json_decode((string) Storage::disk('local')->get('survei/titik_simulasi.json'), true) ?: [];
         abort_unless(isset($semua[$kode]), 404);
         $t = $semua[$kode];
@@ -50,9 +66,9 @@ class PublikController extends Controller
     }
 
     /** Hasil survei menurut butir KAK: angka gabungan per kab/kota, tanpa titik lokasi. */
-    public function survei()
+    public function survei(Request $request)
     {
-        $data = self::rekapSurvei();
+        $data = self::rekapSurvei($request->integer('tahun') ?: null);
         abort_unless($data, 404);
 
         $prioritas = null;

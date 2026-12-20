@@ -55,7 +55,11 @@
       </div>
       @php $jml = $survei['jumlah']; @endphp
       <div class="hanya-survei" hidden>
+        @if($survei['simulasi'])
         <p class="cap-sv"><b>SIMULASI.</b> Angka survei dari data dummy, bukan hasil lapangan. Jangan dikutip.</p>
+        @else
+        <p class="catatan-p"><b>Survei {{ $survei['tahun'] }}</b>, dari {{ Format::angka($jml['formulir']) }} formulir di {{ Format::angka($jml['kab']) }} kabupaten/kota.</p>
+        @endif
         <div class="mini">
           <div><b>{{ Format::angka($jml['outlet']) }}</b><span>outlet diobservasi</span></div>
           <div><b>{{ Format::angka($jml['menjual'] ? 100 * $jml['indikasi'] / $jml['menjual'] : 0, 1) }}%</b><span>terindikasi ({{ Format::angka($jml['indikasi']) }} outlet)</span></div>
@@ -89,7 +93,7 @@
         @endif
         <b style="display:block;margin-top:10px;font-size:.82rem;color:var(--navy)">Lima daerah tertinggi</b>
         <ol class="daftar-sv" id="daftarSv"></ol>
-        <p class="catatan-p">Angka gabungan per kabupaten/kota. Sampel tiap daerah hanya belasan outlet, jadi persentasenya indikatif. Nama dan alamat outlet tidak ditampilkan.</p>
+        <p class="catatan-p">Angka gabungan per kabupaten/kota. {{ $survei['simulasi'] ? 'Sampel tiap daerah hanya belasan outlet, jadi persentasenya indikatif.' : 'Daerah dengan sedikit outlet terisi, persentasenya hanya indikatif.' }} Nama dan alamat outlet tidak ditampilkan.</p>
         <p class="catatan-p"><a href="{{ route('survei.publik') }}"><b>Lihat hasil survei lengkap →</b></a></p>
       </div>
       @endif
@@ -128,6 +132,7 @@
   // tampilan hasil survei: warna oranye agar tidak tertukar dengan data penindakan
   const WARNA_SURVEI = ['#fdecd2', '#fbcf8f', '#f0a04b', '#cc6f1d', '#8f4a0d'];
   const SURVEI = @json($survei ? collect($survei['kab'])->keyBy('kode') : null);
+  const SIM = @json($survei['simulasi'] ?? false), CAP = SIM ? ' (simulasi)' : '';
   const TITIK = @json($survei['titik'] ?? []);   // [lintang, bujur, kode kab, status 2 = terindikasi, kode outlet] — data dummy
   let mode = 'tindak';
 
@@ -215,13 +220,13 @@
       style: f => { const k = sv(f.properties); return { fillColor: k ? warnaSv(nilai(k)) : '#eef1f6', fillOpacity: .82, color: '#ffffff', weight: 1.2 }; },
       onEachFeature: (f, l) => {
         const p = f.properties, k = sv(p);
-        l.bindTooltip(esc(p.nama) + ': ' + (k ? teksNilai(nilai(k)) + ' ' + judul + ' · simulasi' : 'belum ada data survei'), { sticky: true });
-        l.bindPopup('<b>' + esc(p.nama) + '</b> (simulasi)<br>' + (k ? nf.format(k.indikasi) + ' dari ' + nf.format(k.menjual) + ' outlet terindikasi<br>' + nf.format(k.polos || 0) + ' outlet rokok polos<br>' + nf.format(k.bungkus) + ' bungkus terlihat' : 'Belum ada data survei'));
+        l.bindTooltip(esc(p.nama) + ': ' + (k ? teksNilai(nilai(k)) + ' ' + judul + (SIM ? ' · simulasi' : '') : 'belum ada data survei'), { sticky: true });
+        l.bindPopup('<b>' + esc(p.nama) + '</b>' + CAP + '<br>' + (k ? nf.format(k.indikasi) + ' dari ' + nf.format(k.menjual) + ' outlet terindikasi<br>' + nf.format(k.polos || 0) + ' outlet rokok polos<br>' + nf.format(k.bungkus) + ' bungkus terlihat' : 'Belum ada data survei'));
         l.on({ mouseover: e => e.target.setStyle({ weight: 2.6, color: '#14274a' }), mouseout: e => lapisan.resetStyle(e.target) });
       }
     }).addTo(peta);
     lapisan.bringToBack();
-    let h = '<b>' + judul + ' (simulasi)</b><br>';
+    let h = '<b>' + judul + CAP + '</b><br>';
     if (bungkus) {
       let awal = 1;
       h += '<i style="background:#eef1f6"></i>0<br>';
@@ -246,8 +251,8 @@
     document.querySelectorAll('#mode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m ? 'true' : 'false'));
     document.querySelectorAll('.hanya-tindak').forEach(e => { e.hidden = s; });
     document.querySelectorAll('.hanya-survei').forEach(e => { e.hidden = !s; });
-    $('judulPanel').textContent = s ? 'Peta hasil survei (simulasi)' : 'Peta penindakan';
-    $('petaFull').setAttribute('aria-label', s ? 'Peta hasil survei (simulasi) Jawa Tengah' : 'Peta hasil penindakan rokok ilegal Jawa Tengah');
+    $('judulPanel').textContent = s ? 'Peta hasil survei' + CAP : 'Peta penindakan';
+    $('petaFull').setAttribute('aria-label', s ? 'Peta hasil survei' + CAP + ' Jawa Tengah' : 'Peta hasil penindakan rokok ilegal Jawa Tengah');
     peta.closePopup();
     if (!s) lapTitik.clearLayers();
     if (data) { gambar(); gambarSebaran(); }

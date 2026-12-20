@@ -1,12 +1,16 @@
 @extends('layouts.publik')
-@section('judul', 'Hasil Survei (Simulasi)')
-@section('deskripsi', 'Tampilan hasil survei pemetaan peredaran rokok ilegal per kabupaten/kota menurut butir Kerangka Acuan Kegiatan. Angka simulasi.')
+@section('judul', $r['simulasi'] ? 'Hasil Survei (Simulasi)' : 'Hasil Survei '.$r['tahun'])
+@section('deskripsi', 'Hasil survei pemetaan peredaran rokok ilegal per kabupaten/kota menurut butir Kerangka Acuan Kegiatan.'.($r['simulasi'] ? ' Angka simulasi.' : ''))
 @use('App\Support\Format')
 @php
+  $sim = $r['simulasi'];
+  $cap = new \Illuminate\Support\HtmlString($sim ? '<span class="sv-cap">SIMULASI</span>' : '');
   $j = $r['jumlah'];
   $p = $j['menjual'] ? $j['indikasi'] / $j['menjual'] : 0;
   $bbar = $j['indikasi'] ? $j['bungkus'] / $j['indikasi'] : 0;
   $urut = collect($r['kab'])
+      // pada data isian, daerah yang belum ada observasinya tidak ditampilkan sebagai 0%
+      ->filter(fn ($k) => $sim || $k['outlet'] > 0)
       ->map(fn ($k) => $k + ['persen' => $k['menjual'] ? 100 * $k['indikasi'] / $k['menjual'] : 0])
       ->sortBy([['persen', 'desc'], ['bungkus', 'desc'], ['nama', 'asc']])->values();
 @endphp
@@ -64,9 +68,20 @@
 @endpush
 
 @section('isi')
-<div class="sv-simulasi">SIMULASI: semua angka berasal dari data dummy, bukan hasil survei lapangan. Jangan dikutip atau diedarkan.</div>
-<section class="judul-hal"><div class="wadah"><h1>Hasil survei</h1><p>Contoh tampilan hasil yang diharapkan Kerangka Acuan Kegiatan, per kabupaten/kota di Jawa Tengah.</p></div></section>
+@if($sim)<div class="sv-simulasi">SIMULASI: semua angka berasal dari data dummy, bukan hasil survei lapangan. Jangan dikutip atau diedarkan.</div>@endif
+<section class="judul-hal"><div class="wadah">
+  @if($sim)
+  <h1>Hasil survei</h1><p>Contoh tampilan hasil yang diharapkan Kerangka Acuan Kegiatan, per kabupaten/kota di Jawa Tengah.</p>
+  @else
+  <h1>Hasil survei {{ $r['tahun'] }}</h1><p>Dihitung dari {{ Format::angka($j['formulir']) }} formulir lapangan di {{ Format::angka($j['kab']) }} kabupaten/kota, isian terakhir {{ Format::tanggal($r['dibuat']) }}.</p>
+  @endif
+</div></section>
 <div class="isi"><div class="wadah">
+  @if(count($r['tahun_tersedia'] ?? []) > 1)
+    <nav class="sv-daftar" aria-label="Tahun survei">
+      @foreach($r['tahun_tersedia'] as $t)<a href="{{ route('survei.publik', ['tahun' => $t]) }}" @if($t === $r['tahun']) aria-current="true" style="background:var(--navy);color:#fff" @endif>Survei {{ $t }}</a>@endforeach
+    </nav>
+  @endif
   @unless($r['publik'])
     <div class="kotak emas"><p>Halaman ini <b>hanya terlihat oleh petugas yang sudah masuk</b>. Pengunjung umum belum dapat membukanya.</p></div>
   @endunless
@@ -77,7 +92,7 @@
   </nav>
 
   <section class="sv-bagian" id="data">
-    <h2>Data terkumpul<span class="sv-cap">SIMULASI</span></h2>
+    <h2>Data terkumpul{{ $cap }}</h2>
     <p class="sv-kak">KAK Bab III butir 1: data peredaran rokok ilegal di 35 kabupaten/kota terinventarisasi</p>
     <div class="angka-grid">
       <div class="angka"><b>{{ Format::angka($j['outlet']) }}</b><span>outlet diobservasi</span></div>
@@ -85,14 +100,15 @@
       <div class="angka"><b>{{ Format::angka($j['bersedia']) }}</b><span>pedagang bersedia diwawancarai dari {{ Format::angka($j['pedagang']) }}</span></div>
       <div class="angka"><b>{{ Format::angka($j['konsumen']) }}</b><span>konsumen diwawancarai</span></div>
     </div>
+    @unless($sim)<p style="margin-top:12px">Observasi sudah ada di <b>{{ count($urut) }} dari {{ count($r['kab']) }}</b> kabupaten/kota.</p>@endunless
     <p class="muted kecil" style="margin-top:12px">"Terindikasi" berarti terlihat produk tanpa pita cukai atau dengan pita tidak wajar (O6). Itu indikasi awal yang perlu diverifikasi, bukan penetapan pelanggaran.</p>
   </section>
 
   <section class="sv-bagian" id="rawan">
-    <h2>Zona rawan menurut survei<span class="sv-cap">SIMULASI</span></h2>
+    <h2>Zona rawan menurut survei{{ $cap }}</h2>
     <p class="sv-kak">KAK Bab II butir 2: memetakan zona rawan (hotspot) dan titik potensi</p>
     <div class="data-peta">
-      <div id="petaSurvei" role="application" aria-label="Peta persentase outlet terindikasi per kabupaten/kota (simulasi)"></div>
+      <div id="petaSurvei" role="application" aria-label="Peta persentase outlet terindikasi per kabupaten/kota{{ $sim ? ' (simulasi)' : '' }}"></div>
       <div class="tabel-wrap" style="max-height:520px;overflow:auto">
         <table class="tabel">
           <thead><tr><th>Kabupaten/Kota</th><th class="n">Outlet</th><th class="n">Terindikasi</th><th class="n">%</th></tr></thead>
@@ -100,7 +116,7 @@
         </table>
       </div>
     </div>
-    <p class="muted kecil">Sampel per kabupaten/kota hanya belasan outlet, jadi persentasenya indikatif. Titik lokasi tidak ditampilkan di situs publik; hanya petugas yang dapat melihatnya di aplikasi. Klasifikasi zona rawan menurut data penindakan ada di halaman <a href="{{ route('peta.publik') }}">Peta</a>.</p>
+    <p class="muted kecil">{{ $sim ? 'Sampel per kabupaten/kota hanya belasan outlet, jadi persentasenya indikatif.' : 'Bila outlet yang diisi di suatu daerah masih sedikit, persentasenya hanya indikatif.' }} Titik lokasi tidak ditampilkan di situs publik; hanya petugas yang dapat melihatnya di aplikasi. Klasifikasi zona rawan menurut data penindakan ada di halaman <a href="{{ route('peta.publik') }}">Peta</a>.</p>
   </section>
 
   @isset($r['polos'])
@@ -111,7 +127,7 @@
           ->sortBy([fn ($a, $b) => $bagi($b['polos'], $b['menjual']) <=> $bagi($a['polos'], $a['menjual']), ['nama', 'asc']])->take(10);
     @endphp
     <section class="sv-bagian" id="polos">
-      <h2>Rokok polos<span class="sv-cap">SIMULASI</span></h2>
+      <h2>Rokok polos{{ $cap }}</h2>
       <p class="sv-kak">KAK Bab II butir 1: pola, rantai pasok, dan model penjualan, terutama rokok polos</p>
       <div class="angka-grid">
         <div class="angka"><b>{{ Format::angka($pl['outlet']) }}</b><span>outlet memperlihatkan rokok tanpa pita cukai</span></div>
@@ -142,7 +158,7 @@
   @endisset
 
   <section class="sv-bagian" id="pola">
-    <h2>Pola dan model penjualan<span class="sv-cap">SIMULASI</span></h2>
+    <h2>Pola dan model penjualan{{ $cap }}</h2>
     <p class="sv-kak">KAK Bab II butir 1: menganalisis pola dan model penjualan rokok ilegal</p>
     <div class="sv-grid">
       @foreach($r['pola'] as $s) @include('publik._sebaran', ['s' => $s]) @endforeach
@@ -152,14 +168,14 @@
   </section>
 
   <section class="sv-bagian" id="pasok">
-    <h2>Rantai pasok<span class="sv-cap">SIMULASI</span></h2>
+    <h2>Rantai pasok{{ $cap }}</h2>
     <p class="sv-kak">KAK Bab II butir 1: menganalisis rantai pasok</p>
     <div class="sv-grid">@foreach($r['pasok'] as $s) @include('publik._sebaran', ['s' => $s]) @endforeach</div>
     <p class="muted kecil" style="margin-top:12px">Asal daerah pemasok dan jalur distribusi belum ditanyakan di instrumen, sehingga belum dapat dipetakan.</p>
   </section>
 
   <section class="sv-bagian" id="rugi">
-    <h2>Potensi kerugian penerimaan negara<span class="sv-cap">SIMULASI</span></h2>
+    <h2>Potensi kerugian penerimaan negara{{ $cap }}</h2>
     <p class="sv-kak">KAK Bab II butir 3: menghitung dan mengestimasi potensi kerugian</p>
     <div class="angka-grid">
       <div class="angka"><b>{{ Format::angka(100 * $p, 1) }}%</b><span>outlet penjual yang terindikasi</span></div>
@@ -177,8 +193,8 @@
       <div class="tabel-wrap"><table class="tabel">
         <thead><tr><th>Isian rumus</th><th>Nilai saat ini</th></tr></thead>
         <tbody>
-          <tr><td>Porsi outlet terindikasi</td><td>{{ Format::angka(100 * $p, 1) }}% (simulasi)</td></tr>
-          <tr><td>Batang per outlet terindikasi per tahun</td><td>{{ Format::angka($bbar * 16 * 52) }} batang (simulasi)</td></tr>
+          <tr><td>Porsi outlet terindikasi</td><td>{{ Format::angka(100 * $p, 1) }}%{{ $sim ? ' (simulasi)' : ' (dari isian survei)' }}</td></tr>
+          <tr><td>Batang per outlet terindikasi per tahun</td><td>{{ Format::angka($bbar * 16 * 52) }} batang{{ $sim ? ' (simulasi)' : ' (dari isian survei)' }}</td></tr>
           <tr><td>Jumlah outlet penjual rokok</td><td>belum tersedia</td></tr>
           <tr><td>Tarif cukai dan harga jual eceran per batang</td><td>belum tersedia</td></tr>
           <tr><td>Tarif PPN hasil tembakau</td><td>belum tersedia</td></tr>
@@ -198,7 +214,7 @@
   </section>
 
   <section class="sv-bagian" id="kebijakan">
-    <h2>Pengaruh sosialisasi<span class="sv-cap">SIMULASI</span></h2>
+    <h2>Pengaruh sosialisasi{{ $cap }}</h2>
     <p class="sv-kak">KAK Bab II butir 5: pengaruh kebijakan pemerintah daerah terhadap peredaran rokok ilegal</p>
     <div class="tabel-wrap"><table class="tabel">
       <thead><tr><th>Kelompok</th><th class="n">Pedagang</th><th class="n">Outletnya terindikasi</th><th class="n">Konsumen</th><th class="n">Pernah membeli</th></tr></thead>
@@ -208,11 +224,11 @@
   </section>
 
   <section class="sv-bagian" id="tindak">
-    <h2>Rekomendasi penindakan: daerah prioritas<span class="sv-cap">SIMULASI</span></h2>
+    <h2>Rekomendasi penindakan: daerah prioritas{{ $cap }}</h2>
     <p class="sv-kak">KAK Bab IX butir 1e: menyusun rekomendasi kebijakan penindakan</p>
     @if($prioritas)
       @php($zonaNama = [3 => 'Tinggi', 2 => 'Sedang', 1 => 'Rendah', 0 => 'Belum ada temuan'])
-      <p><b>Daerah prioritas adalah daerah rawan tinggi menurut data penindakan 2023–2026</b>, sama dengan halaman Peta. Hasil survei (masih simulasi) menentukan urutan dan jenis tindakannya. Usulan, belum disetujui Satpol PP.</p>
+      <p><b>Daerah prioritas adalah daerah rawan tinggi menurut data penindakan 2023–2026</b>, sama dengan halaman Peta. Hasil survei{{ $sim ? ' (masih simulasi)' : ' '.$r['tahun'] }} menentukan urutan dan jenis tindakannya. Usulan, belum disetujui Satpol PP.</p>
       @foreach([['utama', count($prioritas['utama']).' daerah prioritas'], ['cek', 'Perlu diperiksa: menonjol di survei, belum rawan tinggi di data penindakan']] as [$kunci, $judul])
         @continue(! $prioritas[$kunci])
         <h3 style="margin:18px 0 8px;font-size:1rem">{{ $judul }}</h3>
@@ -221,8 +237,8 @@
           <tbody>@foreach($prioritas[$kunci] as $k)
             <tr><td class="n">{{ $loop->iteration }}</td><td>{{ $k['nama'] }}</td>
               <td>{{ $zonaNama[$k['zona']] }}<br><small class="muted">{{ Format::angka($k['pelaku']) }} pelaku</small></td>
-              <td class="n">{{ Format::angka($k['persen']) }}%</td>
-              <td>{{ $kunci === 'cek' ? 'Kumpulkan informasi lebih dulu, lalu operasi di tempat yang terindikasi' : ($k['atas'] ? 'Dua data sama-sama tinggi: penindakan terarah dan berkala, disertai pembinaan pedagang' : 'Tinggi di data penindakan saja: lanjutkan operasi pada pelaku dan jalur pasoknya, cek ulang di lapangan') }}</td></tr>
+              <td class="n">{{ $k['menjual'] ? Format::angka($k['persen']).'%' : '–' }}</td>
+              <td>{{ $kunci === 'cek' ? 'Kumpulkan informasi lebih dulu, lalu operasi di tempat yang terindikasi' : (! $k['menjual'] ? 'Tinggi di data penindakan, belum ada data survei: lanjutkan operasi dan lengkapi surveinya' : ($k['atas'] ? 'Dua data sama-sama tinggi: penindakan terarah dan berkala, disertai pembinaan pedagang' : 'Tinggi di data penindakan saja: lanjutkan operasi pada pelaku dan jalur pasoknya, cek ulang di lapangan')) }}</td></tr>
           @endforeach</tbody>
         </table></div>
       @endforeach
@@ -239,12 +255,12 @@
 <script>
 (function () {
   const nf = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
-  const P = @json($p), BBAR = @json($bbar);
+  const P = @json($p), BBAR = @json($bbar), SIM = @json($sim);
   const hitung = () => {
     const o = Number(document.getElementById('sv_outlet').value), t = Number(document.getElementById('sv_tarif').value);
     const batang = o * P * BBAR * 52 * 16;
     document.getElementById('sv_hasil').textContent = o > 0 && t > 0
-      ? 'SIMULASI: sekitar ' + nf.format(batang) + ' batang per tahun, potensi kerugian Rp' + nf.format(batang * t) + ' per tahun.'
+      ? (SIM ? 'SIMULASI: sekitar ' : 'Sekitar ') + nf.format(batang) + ' batang per tahun, potensi kerugian Rp' + nf.format(batang * t) + ' per tahun.'
       : 'Isi kedua kotak di atas.';
   };
   ['sv_outlet', 'sv_tarif'].forEach(id => document.getElementById(id).addEventListener('input', hitung));
@@ -258,7 +274,7 @@
   const leg = L.control({ position: 'bottomleft' });
   leg.onAdd = () => {
     const d = L.DomUtil.create('div', 'legenda-p');
-    d.innerHTML = '<b>% terindikasi (simulasi)</b><br>' + [['#eef1f6', '0'], [WARNA[0], 'di bawah 10'], [WARNA[1], '10–19'], [WARNA[2], '20–29'], [WARNA[3], '30–39'], [WARNA[4], '40 ke atas']]
+    d.innerHTML = '<b>% terindikasi' + (SIM ? ' (simulasi)' : '') + '</b><br>' + [['#eef1f6', SIM ? '0' : '0 atau belum ada isian'], [WARNA[0], 'di bawah 10'], [WARNA[1], '10–19'], [WARNA[2], '20–29'], [WARNA[3], '30–39'], [WARNA[4], '40 ke atas']]
       .map(([w, t]) => '<i style="background:' + w + '"></i>' + t).join('<br>');
     return d;
   };
@@ -268,7 +284,7 @@
       style: f => ({ fillColor: warna((DATA[f.properties.kode] || {}).persen || 0), fillOpacity: .8, color: '#fff', weight: 1 }),
       onEachFeature: (f, l) => {
         const k = DATA[f.properties.kode];
-        if (k) l.bindTooltip(k.nama + ': ' + k.indikasi + ' dari ' + k.menjual + ' outlet terindikasi (' + nf.format(k.persen) + '%) · simulasi', { sticky: true });
+        if (k) l.bindTooltip(k.nama + ': ' + k.indikasi + ' dari ' + k.menjual + ' outlet terindikasi (' + nf.format(k.persen) + '%)' + (SIM ? ' · simulasi' : ''), { sticky: true });
       }
     }).addTo(peta);
   });
