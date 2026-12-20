@@ -29,8 +29,8 @@
         <a href="{{ route('unggah.lembar') }}" class="{{ request()->routeIs('unggah.lembar*') ? 'aktif' : '' }}">Unggah per lembar</a>
         <a href="{{ route('foto') }}" class="{{ request()->routeIs('foto*') ? 'aktif' : '' }}">Foto kegiatan</a>
       @else
-      <a href="{{ route('peta') }}" class="{{ request()->routeIs('peta') ? 'aktif' : '' }}">Peta penindakan</a>
       <a href="{{ route('rekap') }}" class="{{ request()->routeIs('rekap') ? 'aktif' : '' }}">Rekap penindakan</a>
+      <a href="{{ route('peta') }}" class="{{ request()->routeIs('peta') ? 'aktif' : '' }}">Peta penindakan</a>
       <div class="grup">Analisis</div>
       <a href="{{ route('kerugian') }}" class="{{ request()->routeIs('kerugian*') ? 'aktif' : '' }}">Estimasi kerugian</a>
       <a href="{{ route('rekomendasi') }}" class="{{ request()->routeIs('rekomendasi*') ? 'aktif' : '' }}">Rekomendasi penindakan</a>
