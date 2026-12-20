@@ -223,7 +223,7 @@ class UnggahSurveiController extends Controller
                     if (isset($lama[$jenis])) {
                         $diganti[] = $lama[$jenis]->path;
                         DB::table('survei.unggahan')->where('id', $lama[$jenis]->id)->update($berkas + [
-                            'diunggah_pada' => now(), 'status' => 'terunggah', 'catatan_pemeriksa' => null, 'diperiksa_oleh' => null, 'diperiksa_pada' => null,
+                            'diunggah_pada' => DB::raw('now()'), 'status' => 'terunggah', 'catatan_pemeriksa' => null, 'diperiksa_oleh' => null, 'diperiksa_pada' => null,
                         ]);
                     } else {
                         DB::table('survei.unggahan')->insert($berkas + [
@@ -359,7 +359,7 @@ class UnggahSurveiController extends Controller
             Audit::jalankan(function () use ($baru, $p) {
                 foreach ($baru as $id => $berkas) {
                     DB::table('survei.unggahan')->where('id', $id)->update($berkas + [
-                        'diunggah_oleh' => $p->id, 'diunggah_pada' => now(),
+                        'diunggah_oleh' => $p->id, 'diunggah_pada' => DB::raw('now()'),
                         'status' => 'terunggah', 'catatan_pemeriksa' => null, 'diperiksa_oleh' => null, 'diperiksa_pada' => null,
                     ]);
                 }

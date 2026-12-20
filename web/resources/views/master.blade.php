@@ -41,7 +41,7 @@
       @foreach($baris as $o)
         <tr>
           <td>{{ $o->id }}</td><td>{{ $o->tahun }}</td><td>{{ $o->kab }}</td>
-          <td>{{ $o->tanggal_asli ?: ($o->tanggal_mulai ? Format::tanggal($o->tanggal_mulai) : '–') }}</td>
+          <td>{{ $o->tanggal_asli ?: ($o->tanggal_mulai ? \Illuminate\Support\Carbon::parse($o->tanggal_mulai)->translatedFormat('j M Y') : '–') }}</td>
           <td>{{ $o->tim ?: '–' }}</td>
           <td><span class="badge {{ $o->hasil === 'TEMUAN' ? 'warn' : 'info' }}">{{ $o->hasil }}</span>@if(! $o->aktif) <span class="badge bad">nonaktif</span>@endif</td>
           <td class="n">{{ Format::angka($o->pelanggar) }}</td><td class="n">{{ Format::angka($o->batang) }}</td>

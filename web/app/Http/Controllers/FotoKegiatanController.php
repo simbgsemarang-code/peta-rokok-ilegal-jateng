@@ -146,7 +146,7 @@ class FotoKegiatanController extends Controller
                 $baru = $disk->putFileAs('survei/kegiatan/'.$lama->kode_kab, $f, $this->namaAman($f));
                 $perubahan += [
                     'nama_asli' => Str::limit(basename(str_replace('\\', '/', $f->getClientOriginalName())), 150, ''),
-                    'path' => $baru, 'ukuran' => $f->getSize(), 'diunggah_oleh' => Auth::id(), 'diunggah_pada' => now(),
+                    'path' => $baru, 'ukuran' => $f->getSize(), 'diunggah_oleh' => Auth::id(), 'diunggah_pada' => DB::raw('now()'),
                 ];
             }
             Audit::jalankan(fn () => DB::table('survei.foto_kegiatan')->where('id', $id)->update($perubahan));

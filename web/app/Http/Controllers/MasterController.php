@@ -672,7 +672,7 @@ class MasterController extends Controller
 
         return (int) DB::table('app.batch_impor')->insertGetId([
             'jenis' => 'penindakan', 'nama_file' => self::NAMA_BATCH_MANUAL, 'diunggah_oleh' => Auth::id(), 'status' => 'disimpan',
-            'disimpan_pada' => now(), 'catatan' => 'Operasi yang dimasukkan atau disunting manual oleh admin.',
+            'disimpan_pada' => DB::raw('now()'), 'catatan' => 'Operasi yang dimasukkan atau disunting manual oleh admin.',
         ], 'id');
     }
 
