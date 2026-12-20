@@ -29,6 +29,9 @@ class MasterController extends Controller
 
     private const HASIL = ['TEMUAN', 'NIHIL', 'PEMBINAAN/SOSIALISASI'];
     private const PER_HALAMAN = 25;
+    private const PILIHAN_BARIS = [10, 25, 50, 100];
+    // kolom tabel operasi yang bisa diurutkan => ekspresi SQL (hanya dari daftar ini yang masuk ke ORDER BY)
+    private const URUT = ['id' => 'o.id', 'tahun' => 'o.tahun', 'kab' => 'k.nama', 'tanggal' => 'o.tanggal_mulai', 'hasil' => 'o.hasil', 'pelanggar' => 'pelanggar', 'batang' => 'batang'];
     private const NAMA_BATCH_MANUAL = 'Input manual (menu Penindakan)';
 
     // ------------------------------------------------------------------ daftar
@@ -84,7 +87,12 @@ class MasterController extends Controller
         $kab = preg_match('/^33\.\d{2}$/', (string) $request->query('kab')) ? $request->query('kab') : null;
         $hasil = in_array($request->query('hasil'), self::HASIL, true) ? $request->query('hasil') : null;
         $q = trim((string) $request->query('q', ''));
-        $halaman = max(1, $request->integer('hal', 1));
+        $perHalaman = in_array($request->integer('per'), self::PILIHAN_BARIS, true) ? $request->integer('per') : self::PER_HALAMAN;
+        $urut = is_string($request->query('urut')) && isset(self::URUT[$request->query('urut')]) ? $request->query('urut') : null;
+        $arah = $request->query('arah') === 'asc' ? 'asc' : 'desc';
+        $urutan = $urut
+            ? self::URUT[$urut].' '.$arah.' NULLS LAST, o.id '.$arah
+            : 'o.tahun DESC, o.tanggal_mulai DESC NULLS LAST, o.id DESC';
 
         $where = ["b.status = 'disimpan'"];
         $ikat = [];
@@ -108,6 +116,8 @@ class MasterController extends Controller
         $kondisi = implode(' AND ', $where);
 
         $total = (int) DB::selectOne("SELECT count(*) AS n FROM penindakan.operasi o JOIN app.batch_impor b ON b.id = o.batch_id WHERE {$kondisi}", $ikat)->n;
+        // nomor halaman di luar jangkauan (diketik atau sisa filter lama) dibawa ke halaman terakhir
+        $halaman = min(max(1, $request->integer('hal', 1)), max(1, (int) ceil($total / $perHalaman)));
         $baris = DB::select("
             SELECT o.id, o.tahun, o.kode_kab, k.nama AS kab, o.tim, o.tanggal_asli, o.tanggal_mulai, o.hasil, o.aktif, b.nama_file,
                    (SELECT count(*) FROM penindakan.pelanggar p WHERE p.operasi_id = o.id) AS pelanggar,
@@ -116,11 +126,11 @@ class MasterController extends Controller
             JOIN app.batch_impor b ON b.id = o.batch_id
             JOIN ref.kabkota k ON k.kode = o.kode_kab
             WHERE {$kondisi}
-            ORDER BY o.tahun DESC, o.tanggal_mulai DESC NULLS LAST, o.id DESC
-            LIMIT ".self::PER_HALAMAN.' OFFSET '.(($halaman - 1) * self::PER_HALAMAN), $ikat);
+            ORDER BY {$urutan}
+            LIMIT {$perHalaman} OFFSET ".(($halaman - 1) * $perHalaman), $ikat);
 
         return [
-            'baris' => $baris, 'total' => $total, 'halaman' => $halaman, 'perHalaman' => self::PER_HALAMAN,
+            'baris' => $baris, 'total' => $total, 'halaman' => $halaman, 'perHalaman' => $perHalaman, 'pilihanBaris' => self::PILIHAN_BARIS, 'urut' => $urut, 'arah' => $arah,
             'tahunFilter' => $tahun, 'kabFilter' => $kab, 'hasilFilter' => $hasil, 'q' => $q,
             'daftarTahun' => $this->daftarTahun(), 'kabkota' => DB::select('SELECT kode, nama FROM ref.kabkota ORDER BY nama'),
         ];
