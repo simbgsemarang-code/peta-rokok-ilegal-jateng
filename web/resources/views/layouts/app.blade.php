@@ -19,6 +19,7 @@
     </div>
     <div class="lipat" id="menu-samping">
     <nav class="nav">
+      <a href="{{ route('beranda') }}">Beranda publik</a>
       @if($p->peran === 'surveyor')
         <div class="grup">Surveyor</div>
         <a href="{{ route('unggah') }}" class="{{ request()->routeIs('unggah', 'unggah.tambah', 'unggah.edit') ? 'aktif' : '' }}">Unggah per file</a>
@@ -33,8 +34,6 @@
       @endif
       <div class="grup">Akun</div>
       <a href="{{ route('sandi') }}">Ganti sandi</a>
-      <div class="grup">Situs</div>
-      <a href="{{ route('beranda') }}">Beranda publik</a>
       @if($p->peran === 'admin')
         <div class="grup">Admin</div>
         <a href="{{ route('unggah') }}" class="{{ request()->routeIs('unggah*') ? 'aktif' : '' }}">Hasil survei (unggahan)</a>
