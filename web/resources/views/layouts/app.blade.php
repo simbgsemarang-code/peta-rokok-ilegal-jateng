@@ -20,6 +20,9 @@
     <div class="lipat" id="menu-samping">
     <nav class="nav">
       <a href="{{ route('beranda') }}">Beranda publik</a>
+      @if($p->peran === 'admin')
+      <a href="{{ route('master') }}" class="{{ request()->routeIs('master*') ? 'aktif' : '' }}">Penindakan</a>
+      @endif
       @if($p->peran === 'surveyor')
         <div class="grup">Surveyor</div>
         <a href="{{ route('unggah') }}" class="{{ request()->routeIs('unggah', 'unggah.tambah', 'unggah.edit') ? 'aktif' : '' }}">Unggah per file</a>
@@ -39,7 +42,6 @@
         <a href="{{ route('unggah') }}" class="{{ request()->routeIs('unggah*') ? 'aktif' : '' }}">Hasil survei (unggahan)</a>
         <a href="{{ route('foto') }}" class="{{ request()->routeIs('foto*') ? 'aktif' : '' }}">Foto kegiatan</a>
         <a href="{{ route('impor') }}" class="{{ request()->routeIs('impor*') ? 'aktif' : '' }}">Impor data operasi</a>
-        <a href="{{ route('master') }}" class="{{ request()->routeIs('master*') ? 'aktif' : '' }}">Data master</a>
         <a href="{{ route('pengaturan') }}" class="{{ request()->routeIs('pengaturan*') ? 'aktif' : '' }}">Pengaturan</a>
       @endif
     </nav>

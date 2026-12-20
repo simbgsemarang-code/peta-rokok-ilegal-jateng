@@ -26,7 +26,7 @@ class MasterController extends Controller
 
     private const HASIL = ['TEMUAN', 'NIHIL', 'PEMBINAAN/SOSIALISASI'];
     private const PER_HALAMAN = 25;
-    private const NAMA_BATCH_MANUAL = 'Input manual (menu Data Master)';
+    private const NAMA_BATCH_MANUAL = 'Input manual (menu Penindakan)';
 
     // ------------------------------------------------------------------ daftar
 

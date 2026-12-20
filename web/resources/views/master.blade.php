@@ -1,8 +1,8 @@
 @extends('layouts.app')
-@section('judul', 'Data master')
+@section('judul', 'Penindakan')
 @section('isi')
 @use('App\Support\Format')
-<div class="kepala"><div><h1>Data master</h1><p>Hanya admin. Setiap perubahan tercatat di log audit. Kab/kota, kecamatan, dan desa/kelurahan bersifat tetap dan tidak dapat diubah di sini.</p></div></div>
+<div class="kepala"><div><h1>Penindakan</h1><p>Hanya admin. Setiap perubahan tercatat di log audit. Kab/kota, kecamatan, dan desa/kelurahan bersifat tetap dan tidak dapat diubah di sini.</p></div></div>
 <div class="tabs">
   @foreach($daftarTab as $k => $n)
     <a href="{{ route('master', ['tab' => $k]) }}" class="{{ $tab === $k ? 'aktif' : '' }}">{{ $n }}</a>
