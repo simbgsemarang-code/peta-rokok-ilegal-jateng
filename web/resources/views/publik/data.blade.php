@@ -41,6 +41,7 @@
   <div class="kontrol">
     <div><label for="tahun">Tahun</label><select id="tahun"><option value="">Semua tahun</option>@foreach($tahun as $t)<option value="{{ $t }}">{{ $t }}</option>@endforeach</select></div>
     <div><label for="ukur">Warna peta menurut</label><select id="ukur"><option value="batang">Jumlah batang disita</option><option value="pelanggar">Jumlah pelaku</option><option value="operasi">Jumlah operasi</option></select></div>
+    <div style="min-width:200px"><label for="opak" style="display:flex;justify-content:space-between"><span>Kepekatan warna wilayah</span><b id="opakNilai">100%</b></label><input type="range" id="opak" min="20" max="125" step="5" value="100" style="width:100%;accent-color:var(--navy,#14274a);margin:6px 0 0"></div>
     <a class="tbl alt kecil" href="{{ route('publik.csv') }}" download>Unduh data (CSV)</a>
   </div>
   <div class="data-peta">
@@ -90,7 +91,7 @@
     batas = hitungBatas(data.features.map(f => f.properties[ukur]));
     if (lapisan) lapisan.remove();
     lapisan = L.geoJSON({ type: 'FeatureCollection', features: data.features.filter(f => f.geometry) }, {
-      style: f => ({ fillColor: warna(f.properties[ukur]), fillOpacity: .78, color: '#ffffff', weight: 1 }),
+      style: f => ({ fillColor: warna(f.properties[ukur]), fillOpacity: Math.min(1, .78 * document.getElementById('opak').value / 100), color: '#ffffff', weight: 1 }),
       onEachFeature: (f, l) => {
         const p = f.properties;
         l.bindTooltip(esc(p.nama) + ': ' + nf.format(p[ukur]) + ' ' + NAMA[ukur], { sticky: true });
@@ -117,6 +118,10 @@
   }
   document.getElementById('tahun').addEventListener('change', muat);
   document.getElementById('ukur').addEventListener('change', () => data && gambar());
+  document.getElementById('opak').addEventListener('input', () => {
+    document.getElementById('opakNilai').textContent = document.getElementById('opak').value + '%';
+    if (lapisan) lapisan.setStyle(lapisan.options.style);   // kepekatan baru tanpa memuat ulang data
+  });
   peta.on('focus', () => peta.scrollWheelZoom.enable()); peta.on('blur', () => peta.scrollWheelZoom.disable());
   muat();
 })();
