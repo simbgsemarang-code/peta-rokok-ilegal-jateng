@@ -44,9 +44,14 @@
   </form>
 </div>
 
-@if($titik)
+@php($titikInput = $titikInput ?? [])
+@if($titik || $titikInput)
 <div class="card">
-  <h2>Peta titik observasi <small class="muted">{{ Format::angka(count($titik)) }} titik</small></h2>
+  <h2>Peta titik observasi <small class="muted">{{ Format::angka(count($titik) + count($titikInput)) }} titik</small></h2>
+  @if($titikInput)
+  @php($luarDesa = collect($titikInput)->where('di_desa', false)->count())
+  <p class="muted" style="margin:.2rem 0 .6rem"><span style="color:#0f766e">&#9679;</span> {{ Format::angka(count($titikInput) - $luarDesa) }} titik dari Input survei di dalam batas desa &nbsp; <span style="color:#d9921e">&#9679;</span> {{ Format::angka($luarDesa) }} titik di luar batas desa tercatat (perlu diperiksa; bisa karena ketelitian GPS atau batas desa). Titik ini hanya tampil untuk admin.</p>
+  @endif
   @if(collect($titik)->contains('simulasi', true))
   <div class="notif warn"><b>Koordinat simulasi.</b> Titik dari data dummy diambil acak di dalam desa klaster, bukan lokasi outlet sungguhan. Jangan diedarkan sebagai temuan lapangan.</div>
   @endif
@@ -76,7 +81,20 @@
     L.circleMarker(ll, { radius: 5, color: '#0f766e', fillOpacity: .7 }).bindPopup(isi).addTo(peta);
     return ll;
   });
-  peta.fitBounds(batas, { padding: [20, 20], maxZoom: 14 });
+  const dasarInput = @json(url('/input-survei'));
+  @json($titikInput).forEach(t => {
+    const ll = [Number(t.lintang), Number(t.bujur)];
+    const isi = document.createElement('div');
+    [t.kode, t.kab, ll[0] + ', ' + ll[1], t.di_desa ? null : 'Di luar batas desa tercatat'].filter(Boolean).forEach(teks => {
+      isi.appendChild(document.createElement('div')).textContent = teks;
+    });
+    const tautan = isi.appendChild(document.createElement('a'));
+    tautan.href = dasarInput + '/' + t.id;
+    tautan.textContent = 'Buka isian';
+    L.circleMarker(ll, { radius: 5, color: t.di_desa ? '#0f766e' : '#d9921e', fillOpacity: .7 }).bindPopup(isi).addTo(peta);
+    batas.push(ll);
+  });
+  if (batas.length) peta.fitBounds(batas, { padding: [20, 20], maxZoom: 14 });
 })();
 </script>
 @endpush

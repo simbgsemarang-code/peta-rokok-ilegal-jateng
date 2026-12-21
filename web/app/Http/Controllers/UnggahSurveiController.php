@@ -103,6 +103,32 @@ class UnggahSurveiController extends Controller
                 LEFT JOIN ref.kabkota kb ON kb.kode = COALESCE(k.kode_kab, u.kode_kab)
                 ".($where ? $where.' AND' : 'WHERE').' u.lintang IS NOT NULL AND u.bujur IS NOT NULL', $param);
 
+            // titik dari Input survei: koordinat observasi outlet yang formulirnya sudah dimasukkan ke aplikasi.
+            // Mengikuti filter kab/kota dan instrumen yang sama; status memakai status PDF observasi klaster itu.
+            $data['titikInput'] = [];
+            if (! isset(self::JENIS[$filter['jenis']]) || $filter['jenis'] === 'observasi') {
+                $kondI = ['i.instrumen = 1', 'i.lintang IS NOT NULL', 'i.bujur IS NOT NULL'];
+                $parI = [];
+                foreach (['kab', 'surveyor'] as $k) {
+                    if ($filter[$k] !== '') {
+                        $kondI[] = 'i.kode_kab = ?';
+                        $parI[] = $filter[$k];
+                    }
+                }
+                if (in_array($filter['status'], ['terunggah', 'diterima', 'perbaikan'], true)) {
+                    // unggahan lama belum menyimpan id_klaster; kode klaster ada di awal nama berkas ("3301-3 Outlet.pdf")
+                    $kondI[] = "(SELECT u.status FROM survei.unggahan u WHERE u.jenis = 'observasi' AND (u.id_klaster = i.id_klaster OR u.nama_asli LIKE i.id_klaster || ' %') ORDER BY u.id DESC LIMIT 1) = ?";
+                    $parI[] = $filter['status'];
+                }
+                $data['titikInput'] = DB::select('
+                    SELECT i.id, i.kode, i.lintang, i.bujur, kb.nama AS kab,
+                           COALESCE(ST_Covers(d.geom, ST_SetSRID(ST_MakePoint(i.bujur::float8, i.lintang::float8), 4326)), false) AS di_desa
+                    FROM survei.isian i
+                    LEFT JOIN ref.kabkota kb ON kb.kode = i.kode_kab
+                    LEFT JOIN ref.desa d ON d.kode = i.kode_desa
+                    WHERE '.implode(' AND ', $kondI).' ORDER BY i.id', $parI);
+            }
+
             $data['foto'] = [];
             if ($data['unggahan']) {
                 $in = implode(',', array_map(fn ($u) => (int) $u->id, $data['unggahan'])); // bilangan bulat, aman dipakai langsung
