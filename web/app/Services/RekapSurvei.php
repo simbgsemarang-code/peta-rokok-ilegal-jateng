@@ -9,7 +9,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * Rekap publik dari isian survei (survei.isian), per tahun. Bentuk hasilnya sama dengan berkas rekap simulasi
  * sehingga halaman publik memakai tampilan yang sama. Hanya angka gabungan per kab/kota dan se-Jawa Tengah:
- * tidak ada kode outlet, alamat, koordinat, merek, nama surveyor, ataupun isian teks bebas.
+ * tidak ada kode outlet, alamat, koordinat outlet, merek, nama surveyor, ataupun isian teks bebas. Satu-satunya
+ * letak yang disertakan adalah titik tengah kecamatan untuk gelembung jumlah outlet terindikasi (lihat perKecamatan()).
  *
  * Aturan hitung: outlet "menjual" = O2 Ya, atau terlihat produk yang perlu diverifikasi; "terindikasi" = O6 tanpa
  * pita atau pita tidak wajar; jumlah bungkus = titik tengah kelas O7; konsumen = bersedia, 18 tahun ke atas, dan
@@ -32,15 +33,16 @@ class RekapSurvei
         $cap = DB::selectOne('SELECT count(*) AS n, COALESCE(sum(id), 0) AS j, max(COALESCE(diubah_pada, diisi_pada)) AS t
                               FROM survei.isian WHERE EXTRACT(YEAR FROM tanggal) = ?', [$tahun]);
 
-        return Cache::remember('publik.survei.'.md5("{$tahun}|{$cap->n}|{$cap->j}|{$cap->t}"), 3600, fn () => self::buat($tahun));
+        return Cache::remember('publik.survei.v2.'.md5("{$tahun}|{$cap->n}|{$cap->j}|{$cap->t}"), 3600, fn () => self::buat($tahun));
     }
 
     public static function buat(int $tahun): array
     {
         $isian = [1 => [], 2 => [], 3 => []];
-        foreach (DB::select('SELECT instrumen, kode_kab, upper(kode) AS kode, jawaban FROM survei.isian
-                             WHERE EXTRACT(YEAR FROM tanggal) = ?', [$tahun]) as $r) {
-            $isian[$r->instrumen][] = ['kab' => $r->kode_kab, 'kunci' => $r->kode_kab.'|'.$r->kode] + (json_decode($r->jawaban, true) ?: []);
+        foreach (DB::select('SELECT instrumen, kode_kab, upper(kode) AS kode, jawaban,
+                                    COALESCE(kode_kec, substr(kode_desa, 1, 8)) AS kec
+                             FROM survei.isian WHERE EXTRACT(YEAR FROM tanggal) = ?', [$tahun]) as $r) {
+            $isian[$r->instrumen][] = ['kab' => $r->kode_kab, 'kec' => $r->kec, 'kunci' => $r->kode_kab.'|'.$r->kode] + (json_decode($r->jawaban, true) ?: []);
         }
 
         $kab = [];
@@ -117,6 +119,7 @@ class RekapSurvei
                 'konsumen' => count($konsumen), 'pernah' => count($pernah),
             ],
             'kab' => array_values($kab),
+            'kec' => self::perKecamatan($outlet, $indikasiYa),
             'pola' => [$sebaran(1, 'o1', $ob), $sebaran(1, 'o4', $ob), $sebaran(1, 'o8', $ob)],
             'media' => $media,
             'pasok' => array_map(fn ($k) => $sebaran(2, $k, $dua), ['p5', 'p6', 'p7', 'p8']),
@@ -131,6 +134,49 @@ class RekapSurvei
                 'pasok' => array_map(fn ($k) => $sebaran(2, $k, $duaPolos), ['p5', 'p6', 'p9', 'p11']),
             ],
         ];
+    }
+
+    /**
+     * Gelembung peta publik: jumlah outlet terindikasi per kecamatan, diletakkan di titik tengah kecamatan (bukan lokasi
+     * outlet). Kecamatan tanpa outlet terindikasi tidak digambar. Bila yang terindikasi kurang dari 3, angka tidak
+     * ditampilkan (label "1–2"), sama dengan aturan sebaran penindakan.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private static function perKecamatan(array $outlet, \Closure $indikasiYa): array
+    {
+        $per = [];
+        foreach ($outlet as $j) {
+            if (! ($j['kec'] ?? null)) {
+                continue;
+            }
+            $per[$j['kec']]['outlet'] = ($per[$j['kec']]['outlet'] ?? 0) + 1;
+            $per[$j['kec']]['indikasi'] = ($per[$j['kec']]['indikasi'] ?? 0) + (int) $indikasiYa($j);
+        }
+        $per = array_filter($per, fn ($p) => $p['indikasi'] > 0);
+        if (! $per) {
+            return [];
+        }
+
+        $in = implode(',', array_fill(0, count($per), '?'));
+        $hasil = [];
+        foreach (DB::select("SELECT c.kode, c.nama AS kecamatan, k.nama AS kab,
+                                    ST_Y(ST_PointOnSurface(c.geom)) AS lat, ST_X(ST_PointOnSurface(c.geom)) AS lon
+                             FROM ref.kecamatan c JOIN ref.kabkota k ON k.kode = c.kode_kab
+                             WHERE c.geom IS NOT NULL AND c.kode IN ($in)", array_keys($per)) as $r) {
+            $p = $per[$r->kode];
+            $kecil = $p['indikasi'] < 3;
+            $hasil[] = [
+                'kecamatan' => $r->kecamatan, 'kab' => $r->kab,
+                'lat' => round((float) $r->lat, 5), 'lon' => round((float) $r->lon, 5),
+                'indikasi' => $kecil ? null : $p['indikasi'],
+                'outlet' => $kecil ? null : $p['outlet'],
+                'label' => $kecil ? '1–2' : (string) $p['indikasi'],
+            ];
+        }
+        usort($hasil, fn ($a, $b) => ($b['indikasi'] ?? 0) <=> ($a['indikasi'] ?? 0) ?: strcmp($a['kecamatan'], $b['kecamatan']));
+
+        return $hasil;
     }
 
     /** Persentase = yang memilih / yang menjawab, per kelompok. */

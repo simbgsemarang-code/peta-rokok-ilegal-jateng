@@ -67,7 +67,7 @@
   if (!window.L) return;
   const titik = @json($titik);
   const dasar = @json(url('/unggah'));
-  const peta = L.map('petaUnggahan', { preferCanvas: true, scrollWheelZoom: false }).setView([-7.15, 110.2], 8);
+  const peta = L.map('petaUnggahan', { preferCanvas: true }).setView([-7.15, 110.2], 8);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap' }).addTo(peta);
   const batas = titik.map(t => {
     const ll = [Number(t.lintang), Number(t.bujur)];
