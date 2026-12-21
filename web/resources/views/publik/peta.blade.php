@@ -83,6 +83,9 @@
         <button type="button" data-dasar="osm" aria-pressed="true">OSM</button>
         <button type="button" data-dasar="satelit" aria-pressed="false">Satelit</button>
       </div>
+      <label class="f" for="opak" style="display:flex;justify-content:space-between;margin-top:12px"><span>Kepekatan warna wilayah</span><b id="opakNilai">100%</b></label>
+      <input type="range" id="opak" min="20" max="125" step="5" value="100" style="width:100%;accent-color:var(--navy,#14274a)" aria-describedby="opakBantu">
+      <span id="opakBantu" class="catatan-p" style="display:flex;justify-content:space-between;margin:2px 0 0"><span>lebih tipis</span><span>lebih pekat</span></span>
       @if($survei)
       <div class="hanya-survei" hidden>
         <label class="f" for="ukurSv" style="margin-top:12px">Warna wilayah menurut</label>
@@ -135,6 +138,8 @@
   const SIM = @json($survei['simulasi'] ?? false), CAP = SIM ? ' (simulasi)' : '';
   const TITIK = @json($survei['titik'] ?? []);   // [lintang, bujur, kode kab, status 2 = terindikasi, kode outlet] — data dummy
   let mode = 'tindak';
+  // kepekatan warna wilayah: pengali atas kepekatan dasar tiap tampilan (100% = tampilan awal), paling pekat 1
+  const opak = dasar => Math.min(1, dasar * $('opak').value / 100);
 
   // peta mengisi sisa tinggi layar di bawah navbar
   function ukurTinggi() { const nav = document.querySelector('.nav'); $('penuh').style.height = Math.max(480, innerHeight - nav.offsetHeight) + 'px'; if (peta) peta.invalidateSize(); }
@@ -217,7 +222,7 @@
     const judul = { indikasi: 'outlet terindikasi', polos: 'outlet rokok polos', bungkus: 'bungkus terlihat' }[ukur];
     if (lapisan) lapisan.remove();
     lapisan = L.geoJSON({ type: 'FeatureCollection', features: data.features.filter(f => f.geometry) }, {
-      style: f => { const k = sv(f.properties); return { fillColor: k ? warnaSv(nilai(k)) : '#eef1f6', fillOpacity: .82, color: '#ffffff', weight: 1.2 }; },
+      style: f => { const k = sv(f.properties); return { fillColor: k ? warnaSv(nilai(k)) : '#eef1f6', fillOpacity: opak(.82), color: '#ffffff', weight: 1.2 }; },
       onEachFeature: (f, l) => {
         const p = f.properties, k = sv(p);
         l.bindTooltip(esc(p.nama) + ': ' + (k ? teksNilai(nilai(k)) + ' ' + judul + (SIM ? ' · simulasi' : '') : 'belum ada data survei'), { sticky: true });
@@ -264,7 +269,7 @@
     batas = zona ? [] : hitungBatas(data.features.map(f => f.properties[ukur]));
     if (lapisan) lapisan.remove();
     lapisan = L.geoJSON({ type: 'FeatureCollection', features: data.features.filter(f => f.geometry) }, {
-      style: f => ({ fillColor: zona ? ZONA[f.properties.zona][1] : warna(f.properties[ukur]), fillOpacity: zona ? .82 : .72, color: '#ffffff', weight: 1.2 }),
+      style: f => ({ fillColor: zona ? ZONA[f.properties.zona][1] : warna(f.properties[ukur]), fillOpacity: opak(zona ? .82 : .72), color: '#ffffff', weight: 1.2 }),
       onEachFeature: (f, l) => {
         const p = f.properties;
         l.bindTooltip(esc(p.nama) + ': ' + (zona ? ZONA[p.zona][0] + ' · ' + nf.format(p.pelanggar) + ' pelaku, ' + nf.format(p.batang) + ' batang' : nf.format(p[ukur]) + ' ' + NAMA[ukur]), { sticky: true });
@@ -322,6 +327,10 @@
   document.querySelectorAll('#dasar button').forEach(b => b.addEventListener('click', () => pilihDasar(b.dataset.dasar)));
   $('ukur').addEventListener('change', () => { if (data) { gambar(); gambarSebaran(); } });
   $('sebaran').addEventListener('change', gambarSebaran);
+  $('opak').addEventListener('input', () => {
+    $('opakNilai').textContent = $('opak').value + '%';
+    if (lapisan) lapisan.setStyle(lapisan.options.style);   // gambar ulang warna tanpa memuat ulang data
+  });
   document.querySelectorAll('#mode button').forEach(b => b.addEventListener('click', () => pilihMode(b.dataset.mode)));
   if ($('ukurSv')) $('ukurSv').addEventListener('change', () => { if (data) gambar(); });
   if ($('titikSv')) $('titikSv').addEventListener('change', () => { if (data) gambar(); });

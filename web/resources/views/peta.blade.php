@@ -38,6 +38,9 @@
       <button type="button" data-dasar="osm" aria-pressed="true">OSM</button>
       <button type="button" data-dasar="satelit" aria-pressed="false">Satelit</button>
     </div>
+    <label for="opak" style="display:flex;justify-content:space-between"><span>Kepekatan warna wilayah</span><b id="opakNilai">100%</b></label>
+    <input type="range" id="opak" min="20" max="150" step="5" value="100" style="width:100%;accent-color:var(--navy,#14274a);margin-bottom:0" aria-describedby="opakBantu">
+    <div id="opakBantu" class="muted" style="display:flex;justify-content:space-between;font-size:12px;margin:0 0 10px"><span>lebih tipis</span><span>lebih pekat</span></div>
     <label for="ukur">Warna menurut</label>
     <select id="ukur" style="margin-bottom:8px">
       <option value="pelanggar">Jumlah pelanggar</option>
@@ -169,7 +172,7 @@
     lapisan = L.geoJSON({ type: 'FeatureCollection', features: berGeom }, {
       style: f => {
         const p = f.properties, sampel = tingkat === 'desa' && p.klaster;
-        return { fillColor: warna(p[ukur] || 0), fillOpacity: .6, color: sampel ? '#0f766e' : (tingkat === 'kab' ? '#475467' : '#8a94a6'), weight: sampel ? 2.6 : (tingkat === 'kab' ? 1 : tingkat === 'kecamatan' ? .6 : .5) };
+        return { fillColor: warna(p[ukur] || 0), fillOpacity: Math.min(1, .6 * $('opak').value / 100), color: sampel ? '#0f766e' : (tingkat === 'kab' ? '#475467' : '#8a94a6'), weight: sampel ? 2.6 : (tingkat === 'kab' ? 1 : tingkat === 'kecamatan' ? .6 : .5) };
       },
       onEachFeature: (f, l) => {
         const p = f.properties;
@@ -310,6 +313,10 @@
   $('tingkat').addEventListener('change', () => muat(true));
   $('kabPilih').addEventListener('change', () => { gambarTitik(); muat(true); });
   $('ukur').addEventListener('change', () => data && gambar(false));
+  $('opak').addEventListener('input', () => {
+    $('opakNilai').textContent = $('opak').value + '%';
+    if (lapisan) lapisan.setStyle(lapisan.options.style);   // kepekatan baru tanpa memuat ulang data
+  });
   peta.on('popupopen', e => {   // tombol penelusuran di dalam popup
     e.popup.getElement().querySelectorAll('button[data-lv]').forEach(b => b.addEventListener('click', () => {
       $('tingkat').value = b.dataset.lv; $('kabPilih').value = b.dataset.kab; peta.closePopup(); gambarTitik(); muat(true);
