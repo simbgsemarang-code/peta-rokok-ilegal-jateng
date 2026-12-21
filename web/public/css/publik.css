@@ -174,6 +174,9 @@ details.tanya[open] summary { border-bottom: 1px solid var(--line); margin-botto
 .langkah li::before { content: counter(l); width: 44px; height: 44px; border-radius: 50%; background: var(--teal); color: #fff; display: grid; place-items: center; font-weight: 700; }
 .langkah b { color: var(--navy); }
 
+/* Lapisan dan tombol Leaflet memakai z-index 400-1000; tanpa ini peta tampil di atas navbar saat halaman digulir. */
+.leaflet-container { z-index: 0; }
+
 /* ---------- halaman data ---------- */
 .data-peta { display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px; margin-bottom: 26px; }
 #petaPublik { height: 520px; border-radius: var(--r); border: 1px solid var(--line); background: #dbe7f0; }
