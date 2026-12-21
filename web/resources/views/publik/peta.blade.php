@@ -92,11 +92,11 @@
         <select id="ukurSv"><option value="indikasi" selected>Persentase outlet terindikasi</option><option value="polos">Persentase outlet rokok polos</option><option value="bungkus">Jumlah bungkus terlihat</option></select>
         @if(! empty($survei['titik']))
         <label class="cek"><input type="checkbox" id="titikSv" checked> <span>Titik koordinat outlet ({{ Format::angka(count($survei['titik'])) }} titik)</span></label>
+        @if($survei['simulasi'])
         <p class="catatan-p">Ketuk titik untuk melihat koordinatnya. Titiknya <b>acak (simulasi)</b> di dalam desa sampel, bukan lokasi outlet sungguhan.</p>
+        @else
+        <p class="catatan-p">Tiap titik adalah satu outlet yang diobservasi, di letak GPS yang dicatat surveyor. Ketelitian GPS bervariasi, jadi titik bisa meleset dari lokasi sebenarnya. Nama dan alamat outlet tidak ditampilkan.</p>
         @endif
-        @if(! empty($survei['kec']))
-        <label class="cek"><input type="checkbox" id="kecSv" checked> <span>Gelembung outlet terindikasi per kecamatan ({{ Format::angka(count($survei['kec'])) }} kecamatan)</span></label>
-        <p class="catatan-p">Gelembung berada di <b>titik tengah kecamatan</b>, bukan lokasi outlet. Kecamatan dengan kurang dari 3 outlet terindikasi diberi label "1–2".</p>
         @endif
         <b style="display:block;margin-top:10px;font-size:.82rem;color:var(--navy)">Lima daerah tertinggi</b>
         <ol class="daftar-sv" id="daftarSv"></ol>
@@ -140,8 +140,7 @@
   const WARNA_SURVEI = ['#fdecd2', '#fbcf8f', '#f0a04b', '#cc6f1d', '#8f4a0d'];
   const SURVEI = @json($survei ? collect($survei['kab'])->keyBy('kode') : null);
   const SIM = @json($survei['simulasi'] ?? false), CAP = SIM ? ' (simulasi)' : '';
-  const TITIK = @json($survei['titik'] ?? []);   // [lintang, bujur, kode kab, status 2 = terindikasi, kode outlet] — data dummy
-  const KEC = @json($survei['kec'] ?? []);   // gelembung per kecamatan: titik tengah kecamatan, bukan lokasi outlet
+  const TITIK = @json($survei['titik'] ?? []);   // [lintang, bujur, kode kab, status 2 = terindikasi, kode outlet (hanya simulasi)]
   let mode = 'tindak';
   // kepekatan warna wilayah: pengali atas kepekatan dasar tiap tampilan (100% = tampilan awal), paling pekat 1
   const opak = dasar => Math.min(1, dasar * $('opak').value / 100);
@@ -166,7 +165,7 @@
     if (k === dasarAktif) return;
     DASAR[dasarAktif].remove(); DASAR[k].addTo(peta); dasarAktif = k;
     document.querySelectorAll('#dasar button').forEach(b => b.setAttribute('aria-pressed', b.dataset.dasar === k ? 'true' : 'false'));
-    if (lapisan) lapisan.bringToFront(); lapSebaran.eachLayer(l => l.bringToFront && l.bringToFront()); lapTitik.eachLayer(l => l.bringToFront()); lapKecSv.eachLayer(l => l.bringToFront());
+    if (lapisan) lapisan.bringToFront(); lapSebaran.eachLayer(l => l.bringToFront && l.bringToFront()); lapTitik.eachLayer(l => l.bringToFront());
   }
   const PER = @json($ringkas['per_tahun']);
   let tahunDipilih = '';
@@ -204,7 +203,8 @@
       const koordinat = lat.toFixed(6) + ', ' + lon.toFixed(6), status = st === 2 ? 'terindikasi' : 'tidak terindikasi';
       const m = L.circleMarker([lat, lon], { radius: jari(), color: '#fff', weight: 1, fillColor: WARNA_TITIK(st), fillOpacity: .9 });
       m.bindTooltip(koordinat + ' · ' + status, { sticky: true });
-      m.bindPopup('<b>' + esc(namaKab[kode] || kode) + '</b> (simulasi)<br>Outlet ' + status + '<br>Koordinat: <b>' + koordinat + '</b><br><small>Titik acak simulasi, bukan lokasi outlet sungguhan.</small>' +
+      m.bindPopup('<b>' + esc(namaKab[kode] || kode) + '</b>' + CAP + '<br>Outlet ' + status + '<br>Koordinat: <b>' + koordinat + '</b><br><small>' +
+        (SIM ? 'Titik acak simulasi, bukan lokasi outlet sungguhan.' : 'Letak GPS yang dicatat surveyor; ketelitiannya bervariasi.') + '</small>' +
         '<div class="aksi-titik"><a class="utama" href="{{ url('hasil-survei/titik') }}/' + encodeURIComponent(outlet) + '">Lihat detail</a>' +
         '<a href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=' + lat.toFixed(6) + ',' + lon.toFixed(6) + '" target="_blank" rel="noopener noreferrer">Street View</a></div>', { minWidth: 240 });
       m.on('popupopen', () => m.closeTooltip());
@@ -212,23 +212,6 @@
     });
   }
   peta.on('zoomend', () => lapTitik.eachLayer(m => m.setRadius(jari())));
-
-  // gelembung outlet terindikasi per kecamatan (tampilan hasil survei); label "1–2" bila kurang dari 3
-  const lapKecSv = L.layerGroup().addTo(peta);
-  function gambarKecSv() {
-    lapKecSv.clearLayers();
-    if (mode !== 'survei' || !$('kecSv') || !$('kecSv').checked) return;
-    const kecil = innerWidth <= 700;
-    KEC.forEach(s => {
-      const n = s.indikasi === null ? 1.5 : s.indikasi;
-      const m = L.circleMarker([s.lat, s.lon], { radius: Math.min(kecil ? 16 : 24, (kecil ? 3.5 : 5) + (kecil ? 2.1 : 3) * Math.sqrt(n)), color: '#fff', weight: kecil ? 1.2 : 1.6, fillColor: '#8f2d0d', fillOpacity: .8 });
-      m.bindTooltip('Kec. ' + esc(s.kecamatan) + ': ' + esc(s.label) + ' outlet terindikasi' + CAP, { sticky: true });
-      m.bindPopup('<b>Kec. ' + esc(s.kecamatan) + '</b>' + CAP + '<br>' + esc(s.kab) + '<br>' + esc(s.label) + ' outlet terindikasi' +
-        (s.outlet === null ? '' : ' dari ' + nf.format(s.outlet) + ' outlet diobservasi') +
-        '<br><small>Gelembung di titik tengah kecamatan, bukan lokasi outlet.</small>');
-      m.addTo(lapKecSv);
-    });
-  }
 
   function gambarSurvei() {
     const ukur = $('ukurSv').value, bungkus = ukur === 'bungkus';
@@ -264,10 +247,8 @@
         .map(([w, t]) => '<i style="background:' + w + '"></i>' + t).join('<br>');
     }
     if ($('titikSv') && $('titikSv').checked) h += '<br>' + [2, 1].map(st => '<i style="background:' + WARNA_TITIK(st) + ';border-radius:50%"></i>titik ' + (st === 2 ? 'terindikasi' : 'tidak terindikasi')).join('<br>');
-    if ($('kecSv') && $('kecSv').checked) h += '<br><i style="background:#8f2d0d;border-radius:50%"></i>outlet terindikasi per kecamatan';
     $('legP').innerHTML = h;
     gambarTitik();
-    gambarKecSv();
     $('daftarSv').innerHTML = data.features.map(f => ({ nama: f.properties.nama, k: sv(f.properties) })).filter(x => x.k && nilai(x.k) > 0)
       .sort((a, b) => nilai(b.k) - nilai(a.k) || a.nama.localeCompare(b.nama)).slice(0, 5)
       .map(x => '<li>' + esc(x.nama) + ': <b>' + teksNilai(nilai(x.k)) + '</b></li>').join('');
@@ -283,7 +264,7 @@
     $('judulPanel').textContent = s ? 'Peta hasil survei' + CAP : 'Peta penindakan';
     $('petaFull').setAttribute('aria-label', s ? 'Peta hasil survei' + CAP + ' Jawa Tengah' : 'Peta hasil penindakan rokok ilegal Jawa Tengah');
     peta.closePopup();
-    if (!s) { lapTitik.clearLayers(); lapKecSv.clearLayers(); }
+    if (!s) lapTitik.clearLayers();
     if (data) { gambar(); gambarSebaran(); }
   }
 
@@ -358,7 +339,6 @@
   document.querySelectorAll('#mode button').forEach(b => b.addEventListener('click', () => pilihMode(b.dataset.mode)));
   if ($('ukurSv')) $('ukurSv').addEventListener('change', () => { if (data) gambar(); });
   if ($('titikSv')) $('titikSv').addEventListener('change', () => { if (data) gambar(); });
-  if ($('kecSv')) $('kecSv').addEventListener('change', () => { if (data) gambar(); });
   if (new URLSearchParams(location.search).get('mode') === 'survei' && SURVEI) { $('panelPeta').open = innerWidth > 700; pilihMode('survei'); }
   muat();
 })();

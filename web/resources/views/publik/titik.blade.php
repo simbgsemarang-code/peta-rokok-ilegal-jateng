@@ -1,6 +1,6 @@
 @extends('layouts.publik')
-@section('judul', 'Outlet '.$kode.' (Simulasi)')
-@section('deskripsi', 'Rincian satu titik observasi pada survei simulasi pemetaan peredaran rokok ilegal.')
+@section('judul', 'Outlet '.$kode.($simulasi ? ' (Simulasi)' : ''))
+@section('deskripsi', $simulasi ? 'Rincian satu titik observasi pada survei simulasi pemetaan peredaran rokok ilegal.' : 'Rincian satu titik observasi survei pemetaan peredaran rokok ilegal di Jawa Tengah.')
 @php
   $lintang = number_format($t['lintang'], 6, '.', '');
   $bujur = number_format($t['bujur'], 6, '.', '');
@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
   .tt-simulasi{background:var(--merah);color:#fff;font-weight:700;text-align:center;padding:10px 16px}
+  .tt-catatan{background:#fff4d6;color:#5b3a00;font-weight:600;text-align:center;padding:10px 16px;border-bottom:1px solid #ecd9a4}
   .tt-belah{display:grid;grid-template-columns:1fr 1fr;height:calc(100vh - var(--atas,114px));min-height:480px}
   .tt-peta{position:relative;min-width:0;background:#dbe7f0;isolation:isolate}
   #petaTitik{position:absolute;inset:0}
@@ -39,9 +40,13 @@
 @endpush
 
 @section('isi')
+@if($simulasi)
 <div class="tt-simulasi" id="ttBar">SIMULASI: data dummy, bukan hasil survei lapangan. Titiknya acak, bukan lokasi outlet sungguhan.</div>
+@else
+<div class="tt-catatan" id="ttBar">Hasil observasi survei, belum diverifikasi. "Terindikasi" berarti perlu verifikasi lapangan, bukan bukti pelanggaran. Letak GPS dapat meleset dari lokasi sebenarnya.</div>
+@endif
 <div class="tt-belah">
-  <div class="tt-peta"><div id="petaTitik" role="application" aria-label="Peta lokasi titik outlet {{ $kode }} (simulasi)"></div></div>
+  <div class="tt-peta"><div id="petaTitik" role="application" aria-label="Peta lokasi titik outlet {{ $kode }}{{ $simulasi ? ' (simulasi)' : '' }}"></div></div>
   <div class="tt-isi">
     <h1>Outlet {{ $kode }}</h1>
     <p class="tt-letak">Desa/Kelurahan {{ $t['desa'] }}, Kecamatan {{ $t['kecamatan'] }}, {{ $t['kab'] }}</p>
@@ -95,7 +100,7 @@
   const satelit = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, attribution: 'Citra &copy; Esri, Maxar, Earthstar Geographics' });
   L.control.layers({ OSM: osm, Satelit: satelit }, null, { collapsed: false }).addTo(peta);
   L.circleMarker(titik, { radius: 11, color: '#fff', weight: 3, fillColor: '{{ $t['status'] === 2 ? '#b91c1c' : '#1d4ed8' }}', fillOpacity: .95 })
-    .addTo(peta).bindTooltip('{{ $lintang }}, {{ $bujur }} (simulasi)', { permanent: true, direction: 'top', offset: [0, -12] });
+    .addTo(peta).bindTooltip('{{ $lintang }}, {{ $bujur }}{{ $simulasi ? ' (simulasi)' : '' }}', { permanent: true, direction: 'top', offset: [0, -12] });
   window.addEventListener('resize', () => { tinggi(); peta.invalidateSize(); });
 })();
 </script>

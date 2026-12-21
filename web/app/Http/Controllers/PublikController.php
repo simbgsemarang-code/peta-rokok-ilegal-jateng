@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Services\RekapSurvei;
+use App\Support\Instrumen;
+use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -14,7 +16,7 @@ use Illuminate\Support\Facades\Storage;
  * Situs publik: beranda, informasi, dan data penindakan teragregat per kab/kota.
  * Tidak ada nama pemilik, nama toko, alamat, titik lokasi, ataupun tingkat desa/kecamatan di sini.
  * Hasil input survei juga hanya berupa angka gabungan (lihat App\Services\RekapSurvei).
- * Pengecualian: titik observasi survei SIMULASI (data dummy, titik acak) di peta hasil survei dan halaman detailnya.
+ * Pengecualian: titik observasi survei (letak GPS dan jawaban pilihan, tanpa alamat/merek/nama) di peta hasil survei dan halaman detailnya.
  */
 class PublikController extends Controller
 {
@@ -48,21 +50,65 @@ class PublikController extends Controller
         });
     }
 
-    /** Rincian satu titik observasi survei SIMULASI. Berkas sumbernya tidak memuat alamat outlet ataupun merek. */
+    /**
+     * Rincian satu titik observasi: dari isian survei sungguhan bila ada, selain itu dari data SIMULASI. Keduanya hanya
+     * memuat jawaban pilihan (tanpa alamat outlet, merek, catatan, atau nama surveyor).
+     */
     public function titikSurvei(string $kode)
     {
-        // titik observasi hanya ada pada data simulasi; koordinat isian sungguhan tidak pernah ditampilkan
-        abort_unless(self::rekapSurvei()['simulasi'] ?? false, 404);
-        $semua = json_decode((string) Storage::disk('local')->get('survei/titik_simulasi.json'), true) ?: [];
-        abort_unless(isset($semua[$kode]), 404);
-        $t = $semua[$kode];
+        $rekap = self::rekapSurvei();
+        abort_unless($rekap, 404);
+        $t = ($rekap['simulasi'] ?? false) ? $this->titikSimulasi($kode) : $this->titikIsian($kode, (int) $rekap['tahun']);
+        abort_unless($t, 404);
+        $simulasi = (bool) ($rekap['simulasi'] ?? false);
 
         // foto tetap tertutup untuk publik: hanya admin, atau surveyor kab/kota yang sama
         $p = Auth::user();
         $bolehFoto = $p && ($p->peran === 'admin' || ($p->peran === 'surveyor' && $p->kode_kab === $t['kode_kab']));
         $foto = $bolehFoto ? DB::select('SELECT id, keterangan FROM survei.foto_kegiatan WHERE kode_kab = ? ORDER BY id DESC LIMIT 30', [$t['kode_kab']]) : [];
 
-        return view('publik.titik', ['kode' => $kode, 't' => $t, 'bolehFoto' => $bolehFoto, 'foto' => $foto]);
+        return view('publik.titik', ['kode' => $kode, 't' => $t, 'bolehFoto' => $bolehFoto, 'foto' => $foto, 'simulasi' => $simulasi]);
+    }
+
+    private function titikSimulasi(string $kode): ?array
+    {
+        $semua = json_decode((string) Storage::disk('local')->get('survei/titik_simulasi.json'), true) ?: [];
+
+        return $semua[$kode] ?? null;
+    }
+
+    /** Satu outlet dari isian observasi (instrumen 1), dalam bentuk yang sama dengan titik simulasi. */
+    private function titikIsian(string $kode, int $tahun): ?array
+    {
+        $r = DB::selectOne('SELECT i.lintang, i.bujur, i.kode_kab, kb.nama AS kab, kc.nama AS kecamatan, d.nama AS desa,
+                                   i.tanggal, i.waktu, i.jawaban
+                            FROM survei.isian i
+                            JOIN ref.kabkota kb ON kb.kode = i.kode_kab
+                            LEFT JOIN ref.kecamatan kc ON kc.kode = COALESCE(i.kode_kec, substr(i.kode_desa, 1, 8))
+                            LEFT JOIN ref.desa d ON d.kode = i.kode_desa
+                            WHERE i.instrumen = 1 AND upper(i.kode) = upper(?) AND EXTRACT(YEAR FROM i.tanggal) = ?
+                              AND i.lintang IS NOT NULL AND i.bujur IS NOT NULL', [$kode, $tahun]);
+        if (! $r) {
+            return null;
+        }
+
+        $j = json_decode($r->jawaban, true) ?: [];
+        $tampil = ['o1', 'o2', 'o3', 'o4', 'o6', 'o7', 'o8', 'o9'];   // sama dengan rincian simulasi: tanpa merek dan media
+        $jawaban = [];
+        foreach (Instrumen::butir(1) as $b) {
+            if (in_array($b['kode'], $tampil, true) && isset($j[$b['kode']], $b['opsi'][$j[$b['kode']]])) {
+                $jawaban[] = [$b['tanya'], $b['opsi'][$j[$b['kode']]]];
+            }
+        }
+
+        return [
+            'lintang' => (float) $r->lintang, 'bujur' => (float) $r->bujur, 'kode_kab' => $r->kode_kab, 'kab' => $r->kab,
+            'status' => in_array($j['o6'] ?? 0, [2, 3], true) ? 2 : 1,
+            'kecamatan' => $r->kecamatan ?? '–', 'desa' => $r->desa ?? '–',
+            'tanggal' => Carbon::parse($r->tanggal)->format('d-m-Y'),
+            'waktu' => $r->waktu ? str_replace(':', '.', substr($r->waktu, 0, 5)).' WIB' : '–',
+            'jawaban' => $jawaban,
+        ];
     }
 
     /** Hasil survei menurut butir KAK: angka gabungan per kab/kota, tanpa titik lokasi. */
