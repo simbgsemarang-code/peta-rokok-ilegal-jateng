@@ -107,6 +107,9 @@
   <section class="sv-bagian" id="rawan">
     <h2>Zona rawan menurut survei{{ $cap }}</h2>
     <p class="sv-kak">KAK Bab II butir 2: memetakan zona rawan (hotspot) dan titik potensi</p>
+    <div class="kontrol">
+      <div style="min-width:220px"><label for="opak" style="display:flex;justify-content:space-between"><span>Kepekatan warna wilayah</span><b id="opakNilai">100%</b></label><input type="range" id="opak" min="20" max="125" step="5" value="100" style="width:100%;accent-color:var(--navy,#14274a);margin:6px 0 0"></div>
+    </div>
     <div class="data-peta">
       <div id="petaSurvei" role="application" aria-label="Peta persentase outlet terindikasi per kabupaten/kota{{ $sim ? ' (simulasi)' : '' }}"></div>
       <div class="tabel-wrap" style="max-height:520px;overflow:auto">
@@ -279,9 +282,14 @@
     return d;
   };
   leg.addTo(peta);
+  let lapisan = null;
+  document.getElementById('opak').addEventListener('input', () => {
+    document.getElementById('opakNilai').textContent = document.getElementById('opak').value + '%';
+    if (lapisan) lapisan.setStyle(lapisan.options.style);   // kepekatan baru tanpa memuat ulang data
+  });
   fetch(@json(route('publik.kabkota')), { headers: { Accept: 'application/json' } }).then(x => x.json()).then(g => {
-    L.geoJSON({ type: 'FeatureCollection', features: g.features.filter(f => f.geometry) }, {
-      style: f => ({ fillColor: warna((DATA[f.properties.kode] || {}).persen || 0), fillOpacity: .8, color: '#fff', weight: 1 }),
+    lapisan = L.geoJSON({ type: 'FeatureCollection', features: g.features.filter(f => f.geometry) }, {
+      style: f => ({ fillColor: warna((DATA[f.properties.kode] || {}).persen || 0), fillOpacity: Math.min(1, .8 * document.getElementById('opak').value / 100), color: '#fff', weight: 1 }),
       onEachFeature: (f, l) => {
         const k = DATA[f.properties.kode];
         if (k) l.bindTooltip(k.nama + ': ' + k.indikasi + ' dari ' + k.menjual + ' outlet terindikasi (' + nf.format(k.persen) + '%)' + (SIM ? ' · simulasi' : ''), { sticky: true });
