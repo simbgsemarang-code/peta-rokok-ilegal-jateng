@@ -58,6 +58,13 @@ class PublikController extends Controller
     {
         $rekap = self::rekapSurvei();
         abort_unless($rekap, 404);
+        // rincian titik survei sungguhan hanya untuk petugas yang sudah masuk; tamu diarahkan masuk (halaman ini juga
+        // tidak membedakan kode yang ada dan yang tidak)
+        if (! ($rekap['simulasi'] ?? false) && ! Auth::check()) {
+            session()->put('url.intended', url()->current());
+
+            return response()->view('publik.titik-masuk', ['kode' => $kode], 401);
+        }
         $t = ($rekap['simulasi'] ?? false) ? $this->titikSimulasi($kode) : $this->titikIsian($kode, (int) $rekap['tahun']);
         abort_unless($t, 404);
         $simulasi = (bool) ($rekap['simulasi'] ?? false);
