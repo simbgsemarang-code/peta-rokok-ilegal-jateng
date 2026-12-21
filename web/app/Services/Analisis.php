@@ -9,7 +9,8 @@ use Illuminate\Support\Facades\DB;
  * Estimasi potensi kerugian cukai/DBHCHT, skor prioritas, dan draf rekomendasi penindakan per kab/kota.
  *
  * Rumus (model awal; semua asumsi dapat diubah admin dan disimpan bersama versi analisis):
- *   proporsi   = outlet berindikasi / outlet menjual rokok dari survei (n >= min_outlet_survei, tanpa bobot desain),
+ *   proporsi   = outlet berindikasi / outlet menjual rokok dari survei (n >= min_outlet_survei, tanpa bobot desain);
+ *                sumbernya menu Input survei (formulir instrumen 1, tahun terbaru), lalu data kunjungan_outlet lama;
  *                bila belum cukup data: skenario rendah/tengah/tinggi dari admin
  *   volume     = jumlah outlet rokok (ref.data_pendukung) x proporsi x batang per outlet berindikasi per tahun
  *   kerugian   = volume x (tarif cukai x (1 + pajak rokok%) + HJE x PPN%)
@@ -52,13 +53,33 @@ class Analisis
         foreach (DB::select("SELECT DISTINCT ON (kode_wilayah) kode_wilayah, jumlah_outlet_rokok FROM ref.data_pendukung WHERE tingkat = 'kabkota' AND jumlah_outlet_rokok IS NOT NULL ORDER BY kode_wilayah, tahun DESC") as $r) {
             $outlet[$r->kode_wilayah] = (int) $r->jumlah_outlet_rokok;
         }
+        // Sumber proporsi, urutan prioritas: (1) menu Input survei (survei.isian, instrumen 1, tahun terbaru yang punya isian),
+        // (2) tabel kunjungan_outlet dari impor lama, (3) skenario admin. Dipilih per kab/kota; sumbernya dicatat di versi.
         $survei = [];
         foreach (DB::select("
             SELECT s.kode_kab, count(*) FILTER (WHERE o.menjual_rokok) AS n, count(*) FILTER (WHERE o.menjual_rokok AND o.berindikasi) AS x
             FROM survei.kunjungan_outlet o JOIN survei.klaster s ON s.id_klaster = o.id_klaster
             WHERE o.jenis_sampel = 'area' AND o.status_outlet = 'buka' GROUP BY s.kode_kab") as $r) {
-            $survei[$r->kode_kab] = ['n' => (int) $r->n, 'x' => (int) $r->x];
+            $survei[$r->kode_kab] = ['n' => (int) $r->n, 'x' => (int) $r->x, 'sumber' => 'kunjungan'];
         }
+        $tahunSurvei = DB::selectOne('SELECT max(EXTRACT(YEAR FROM tanggal))::int AS t FROM survei.isian WHERE instrumen = 1')->t ?? null;
+        if ($tahunSurvei) {
+            $input = [];
+            foreach (DB::select('SELECT DISTINCT ON (kode_kab, upper(kode)) kode_kab, jawaban FROM survei.isian
+                                 WHERE instrumen = 1 AND EXTRACT(YEAR FROM tanggal) = ? ORDER BY kode_kab, upper(kode), id DESC', [$tahunSurvei]) as $r) {
+                $j = json_decode($r->jawaban, true) ?: [];
+                $indikasi = in_array($j['o6'] ?? 0, [2, 3], true);   // tanpa pita / pita tidak wajar (sama dengan rekap publik)
+                $menjual = ($j['o2'] ?? 0) === 1 || $indikasi;
+                $input[$r->kode_kab]['n'] = ($input[$r->kode_kab]['n'] ?? 0) + (int) $menjual;
+                $input[$r->kode_kab]['x'] = ($input[$r->kode_kab]['x'] ?? 0) + (int) $indikasi;
+            }
+            foreach ($input as $kab => $s) {
+                if ($s['n'] >= (int) $param['min_outlet_survei']) {
+                    $survei[$kab] = $s + ['sumber' => 'input'];
+                }
+            }
+        }
+        $sumber = [];
 
         // --- estimasi per kab/kota ---
         $est = [];
@@ -69,7 +90,9 @@ class Analisis
                 [$lo, $hi] = $this->wilson($s['x'], $s['n']);
                 $se = sqrt($p * (1 - $p) / $s['n']);
                 $metode = 'langsung';
+                $sumber[$k->kode] = $s['sumber'];
             } else {
+                $sumber[$k->kode] = 'skenario';
                 $p = $param['skenario_tengah'] / 100;
                 $lo = $param['skenario_rendah'] / 100;
                 $hi = $param['skenario_tinggi'] / 100;
@@ -157,7 +180,7 @@ class Analisis
         $rek = $this->teksRekomendasi($kabs, $skor);
         $tersedia = array_keys(array_filter($dipakai));
 
-        return Audit::jalankan(function () use ($param, $deskripsi, $penggunaId, $tarif, $perBatang, $kabs, $est, $skor, $rek, $tersedia, $bobot, $tahunAkhir) {
+        return Audit::jalankan(function () use ($param, $deskripsi, $penggunaId, $tarif, $perBatang, $kabs, $est, $skor, $rek, $tersedia, $bobot, $tahunAkhir, $sumber, $tahunSurvei) {
             $versi = DB::table('analisis.versi')->insertGetId([
                 'dibuat_oleh' => $penggunaId,
                 'deskripsi' => $deskripsi ?: 'Estimasi kerugian dan skor prioritas',
@@ -168,6 +191,8 @@ class Analisis
                     'bobot' => $bobot,
                     'komponen_tersedia' => $tersedia,
                     'tahun_terakhir' => $tahunAkhir,
+                    'tahun_survei' => $tahunSurvei,
+                    'sumber_proporsi' => $sumber,
                 ]),
                 'status' => 'draf',
             ], 'id');

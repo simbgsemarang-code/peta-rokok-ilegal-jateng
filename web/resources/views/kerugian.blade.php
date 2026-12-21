@@ -54,7 +54,7 @@
           <td>{{ $r->nama }}</td>
           <td class="n">{{ Format::angka($r->outlet) }}</td>
           <td class="n">{{ Format::persen($r->proporsi) }}<br><small>{{ Format::persen($r->ci_bawah, 0) }}–{{ Format::persen($r->ci_atas, 0) }}</small></td>
-          <td>@if($r->metode === 'langsung')<span class="badge ok">survei</span>@elseif($r->metode)<span class="badge warn">skenario</span>@else–@endif</td>
+          <td>@if($r->metode === 'langsung')<span class="badge ok" title="{{ (($info['sumber_proporsi'][$r->kode] ?? '') === 'input') ? 'Dari menu Input survei'.(! empty($info['tahun_survei']) ? ' tahun '.$info['tahun_survei'] : '') : 'Dari data kunjungan outlet hasil impor' }}">survei</span>@elseif($r->metode)<span class="badge warn">skenario</span>@else–@endif</td>
           <td class="n">{{ Format::angka($r->volume_batang_tahun) }}</td>
           <td class="n"><b>{{ Format::rupiah($r->kerugian_rp) }}</b></td>
           <td class="n"><small>{{ $r->kerugian_rp !== null ? Format::rupiah($r->kerugian_rp_bawah).' – '.Format::rupiah($r->kerugian_rp_atas) : '–' }}</small></td>
@@ -75,7 +75,7 @@
     </div>
     <details style="margin-top:10px"><summary>Cara menghitung dan batasannya</summary>
       <ol class="muted">
-        <li><b>Proporsi berindikasi</b> = outlet berindikasi ÷ outlet yang menjual rokok pada survei kab/kota itu (minimal {{ $param['min_outlet_survei'] }} outlet, belum berbobot desain; rentang = Wilson 95%). Bila data survei belum cukup, dipakai <b>skenario</b> rendah/tengah/tinggi ({{ $param['skenario_rendah'] }}% / {{ $param['skenario_tengah'] }}% / {{ $param['skenario_tinggi'] }}%) yang ditetapkan admin.</li>
+        <li><b>Proporsi berindikasi</b> = outlet berindikasi ÷ outlet yang menjual rokok pada survei kab/kota itu, dihitung dari formulir Instrumen 1 di menu Input survei{{ ! empty($info['tahun_survei']) ? ' (tahun '.$info['tahun_survei'].' pada versi ini)' : '' }} (minimal {{ $param['min_outlet_survei'] }} outlet, belum berbobot desain; rentang = Wilson 95%). Outlet menjual = jawaban O2 "Ya" atau ada produk berindikasi; berindikasi = O6 tanpa pita atau pita tidak wajar. Bila data survei belum cukup, dipakai <b>skenario</b> rendah/tengah/tinggi ({{ $param['skenario_rendah'] }}% / {{ $param['skenario_tengah'] }}% / {{ $param['skenario_tinggi'] }}%) yang ditetapkan admin.</li>
         <li><b>Volume</b> = jumlah outlet rokok × proporsi × {{ Format::angka($param['vol_per_outlet']) }} batang per outlet berindikasi per tahun (asumsi awal; ganti dengan hasil kuesioner pedagang).</li>
         <li><b>Kerugian</b> = volume × (tarif cukai per batang + pajak rokok + PPN) sesuai tarif yang dipilih; pajak rokok = persen dari cukai, PPN = persen dari HJE. <b>Bagian DBHCHT</b> = volume × tarif cukai × {{ Format::angka($dbhcht, 1) }}%.</li>
         <li>Angka ini batas bawah kasar: hanya rokok polos/pita tidak sah di outlet yang tercatat. Estimasi berbobot (Hájek) dan estimasi area kecil (Fay-Herriot) menyusul setelah survei selesai.</li>
